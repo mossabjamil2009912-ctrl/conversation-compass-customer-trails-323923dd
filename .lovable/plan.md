@@ -4,8 +4,10 @@
 رابط ثابت (مثلاً `/acts/add`) يفتح صفحة بسيطة. عند فتحها يُطلب "رمز إضافة المهندسين"، وهو رمز منفصل عن كلمة مرور لوحة التحكم. من يملك الرمز يستطيع إضافة المهندسين وتعديل ما أضافه، ولا يرى شيئاً آخر من الـ CRM.
 
 ## نموذج الإضافة (خطوة واحدة، مناسب للجوال)
+كل الحقول اختيارية، ولا تظهر كلمة "اختياري" ولا علامات إلزام. يكفي ملء أي حقل واحد للحفظ.
+
 1. **الصورة**: زر لالتقاط صورة أو اختيارها من الهاتف، مع معاينة وقص مربع تلقائي وتصغير الحجم قبل الرفع.
-2. **الاسم ورقم الهاتف** (واتساب)، مع التحقق من صحة الرقم.
+2. **الاسم ورقم الهاتف** (واتساب)، ويُنبَّه فقط إذا كُتب رقم بشكل غير صحيح.
 3. **الموقع**: قائمة المحافظات اليمنية الـ22 الحالية، وخانة للمدينة، وزر "+ موقع آخر" لكتابة موقع غير موجود في القائمة. ويمكن اختيار أكثر من موقع يعمل فيه المهندس.
 4. **الخدمات**: أزرار اختيار مقسّمة إلى مجموعات، مع زر "+ خدمة أخرى":
    - **التركيب**: تركيب منظومات High Voltage، تركيب منظومات Low Voltage، تركيب منظومات منزلية، تركيب منظومات تجارية وصناعية، تركيب منظومات ضخ المياه بالطاقة الشمسية، التأريض والحماية من الصواعق.
@@ -18,7 +20,7 @@
 5. **التخصص**: كل التخصصات الموجودة (كهربائية، ميكانيكية، اتصالات وشبكات، تكنولوجيا المعلومات، طاقة متجددة، تحكم وأتمتة، إلكترونيات، صناعية، ميكاترونكس) **مع إضافة هندسة مدنية**، وزر "+ تخصص آخر". وتُضاف سنوات الخبرة هنا أيضاً.
    - أي خيار جديد يُكتب يُحفظ ويظهر تلقائياً في القائمة للمرة القادمة، وفي فلاتر صفحة ACTES.
 6. **المشاريع السابقة**: إضافة مشروع بعنوان ووصف قصير وحتى 6 صور، ويمكن إضافة أكثر من مشروع.
-7. **إضافات مفيدة**: نبذة قصيرة، المهارات والأدوات كوسوم سريعة، والبريد (اختياري).
+7. **إضافات مفيدة**: نبذة قصيرة، المهارات والأدوات كوسوم سريعة، والبريد.
 
 - يظهر شريط تقدّم بسيط، ويُحفظ المسودّة على الجهاز حتى لا تضيع إذا أُغلقت الصفحة.
 - بعد الحفظ تظهر رسالة نجاح وزر "إضافة مهندس آخر".
@@ -36,4 +38,5 @@
 - Replace `SERVICES`/`REG_SERVICES` in `src/lib/acts-data.ts` with a grouped `SERVICE_GROUPS` list (flattened for filters); existing engineers' saved service strings are kept unchanged and still display.
 - Add "هندسة مدنية" to `SPECIALTIES` in `src/lib/acts-data.ts` (also appears in public registration and filters).
 - Custom options: new table `acts_options (kind text, value text, primary key(kind,value))`, server-only (service_role grant, RLS no policies); `adderListOptions` merges built-in lists with saved ones; saving an engineer upserts any new values. Extra locations go in a new nullable `extra_locations text[]` column on `acts_engineers`.
-- Reuse the existing zod limits from `actsRegister`; dismissible layers use `useBackLayer`.
+- Adder input schema: every field optional/nullable; reject only a completely empty form. Since `name`, `phone` and `specialty` are NOT NULL in `acts_engineers`, the server fills empty values with '' (name falls back to "مهندس بدون اسم" for display).
+- Reuse the existing zod length limits from `actsRegister`; dismissible layers use `useBackLayer`.
