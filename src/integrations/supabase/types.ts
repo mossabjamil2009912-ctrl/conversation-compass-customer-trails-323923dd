@@ -16,10 +16,12 @@ export type Database = {
     Tables: {
       acts_engineers: {
         Row: {
+          added_via: string | null
           bio: string | null
           city: string | null
           created_at: string
           email: string | null
+          extra_locations: string[]
           governorate: string | null
           grad_year: number | null
           id: string
@@ -41,10 +43,12 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          added_via?: string | null
           bio?: string | null
           city?: string | null
           created_at?: string
           email?: string | null
+          extra_locations?: string[]
           governorate?: string | null
           grad_year?: number | null
           id?: string
@@ -65,10 +69,12 @@ export type Database = {
           years_exp?: number
         }
         Update: {
+          added_via?: string | null
           bio?: string | null
           city?: string | null
           created_at?: string
           email?: string | null
+          extra_locations?: string[]
           governorate?: string | null
           grad_year?: number | null
           id?: string
@@ -87,6 +93,25 @@ export type Database = {
           university?: string | null
           updated_at?: string
           years_exp?: number
+        }
+        Relationships: []
+      }
+      acts_options: {
+        Row: {
+          created_at: string
+          kind: string
+          value: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          kind: string
+          value: string
+        }
+        Update: {
+          created_at?: string
+          kind?: string
+          value?: string
         }
         Relationships: []
       }
