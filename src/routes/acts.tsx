@@ -7,7 +7,7 @@ import logoWhite from "@/assets/actes-logo-white.png";
 import { tieredOptions, tiersDayNight, dailyNeed, dailyProduction, type DayNight, type ComMethod } from "@/components/QuoteBuilder";
 import { actsKwhPrice, actsQuoteRequest, actsListEngineers, actsGetEngineer, actsServiceRequest, actsRegister, actsUpload, actsReportReview } from "@/lib/acts.functions";
 import { offlineQuery } from "@/lib/offline-cache";
-import { SPECIALTIES, SERVICES, REG_SERVICES, GOVERNORATES, fileToB64 } from "@/lib/acts-data";
+import { SPECIALTIES, SERVICES, REG_SERVICES, ALL_SERVICES, GOVERNORATES, fileToB64 } from "@/lib/acts-data";
 import { useBackLayer } from "@/lib/use-back-layer";
 
 export const Route = createFileRoute("/acts")({
@@ -209,7 +209,7 @@ function Engineers() {
       <div className="grid grid-cols-3 gap-2">
         <select className={inp} value={sp} onChange={(e) => setSp(e.target.value)}><option value="">كل التخصصات</option>{SPECIALTIES.map((x) => <option key={x}>{x}</option>)}</select>
         <select className={inp} value={gov} onChange={(e) => setGov(e.target.value)}><option value="">كل المحافظات</option>{GOVERNORATES.map((x) => <option key={x}>{x}</option>)}</select>
-        <select className={inp} value={svc} onChange={(e) => setSvc(e.target.value)}><option value="">كل الخدمات</option>{REG_SERVICES.map((x) => <option key={x}>{x}</option>)}</select>
+        <select className={inp} value={svc} onChange={(e) => setSvc(e.target.value)}><option value="">كل الخدمات</option>{ALL_SERVICES.map((x) => <option key={x}>{x}</option>)}</select>
       </div>
       <button className="w-full rounded-xl border border-dashed border-primary p-3 text-sm font-bold text-primary" onClick={() => setReqFor(null)}>اطلب خدمة هندسية ودع الإدارة تختار المهندس</button>
       {isLoading && <p className="text-center text-sm text-muted-foreground">جارٍ التحميل...</p>}

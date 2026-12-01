@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as ActsRouteImport } from './routes/acts'
 import { Route as CatalogsRouteImport } from './routes/catalogs'
 import { Route as UserRouteImport } from './routes/user'
+import { Route as ActsAddRouteImport } from './routes/acts_.add'
 import { Route as ActsRateTokenRouteImport } from './routes/acts.rate.$token'
 import { Route as ApiPublicActsBridgeRouteImport } from './routes/api/public/acts-bridge'
 import { Route as ApiPublicAppVersionRouteImport } from './routes/api/public/app-version'
@@ -52,6 +53,11 @@ const CatalogsRoute = CatalogsRouteImport.update({
 const UserRoute = UserRouteImport.update({
   id: '/user',
   path: '/user',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ActsAddRoute = ActsAddRouteImport.update({
+  id: '/acts_/add',
+  path: '/acts/add',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ActsRateTokenRoute = ActsRateTokenRouteImport.update({
@@ -164,6 +170,7 @@ export interface FileRoutesByFullPath {
   '/acts': typeof ActsRouteWithChildren
   '/catalogs': typeof CatalogsRoute
   '/user': typeof UserRoute
+  '/acts/add': typeof ActsAddRoute
   '/acts/rate/$token': typeof ActsRateTokenRoute
   '/api/public/acts-bridge': typeof ApiPublicActsBridgeRoute
   '/api/public/app-version': typeof ApiPublicAppVersionRoute
@@ -190,6 +197,7 @@ export interface FileRoutesByTo {
   '/acts': typeof ActsRouteWithChildren
   '/catalogs': typeof CatalogsRoute
   '/user': typeof UserRoute
+  '/acts/add': typeof ActsAddRoute
   '/acts/rate/$token': typeof ActsRateTokenRoute
   '/api/public/acts-bridge': typeof ApiPublicActsBridgeRoute
   '/api/public/app-version': typeof ApiPublicAppVersionRoute
@@ -217,6 +225,7 @@ export interface FileRoutesById {
   '/acts': typeof ActsRouteWithChildren
   '/catalogs': typeof CatalogsRoute
   '/user': typeof UserRoute
+  '/acts_/add': typeof ActsAddRoute
   '/acts/rate/$token': typeof ActsRateTokenRoute
   '/api/public/acts-bridge': typeof ApiPublicActsBridgeRoute
   '/api/public/app-version': typeof ApiPublicAppVersionRoute
@@ -245,6 +254,7 @@ export interface FileRouteTypes {
     | '/acts'
     | '/catalogs'
     | '/user'
+    | '/acts/add'
     | '/acts/rate/$token'
     | '/api/public/acts-bridge'
     | '/api/public/app-version'
@@ -271,6 +281,7 @@ export interface FileRouteTypes {
     | '/acts'
     | '/catalogs'
     | '/user'
+    | '/acts/add'
     | '/acts/rate/$token'
     | '/api/public/acts-bridge'
     | '/api/public/app-version'
@@ -297,6 +308,7 @@ export interface FileRouteTypes {
     | '/acts'
     | '/catalogs'
     | '/user'
+    | '/acts_/add'
     | '/acts/rate/$token'
     | '/api/public/acts-bridge'
     | '/api/public/app-version'
@@ -324,6 +336,7 @@ export interface RootRouteChildren {
   ActsRoute: typeof ActsRouteWithChildren
   CatalogsRoute: typeof CatalogsRoute
   UserRoute: typeof UserRoute
+  ActsAddRoute: typeof ActsAddRoute
   ApiPublicActsBridgeRoute: typeof ApiPublicActsBridgeRoute
   ApiPublicAppVersionRoute: typeof ApiPublicAppVersionRoute
   ApiPublicBotButtonLockRoute: typeof ApiPublicBotButtonLockRoute
@@ -373,6 +386,13 @@ declare module '@tanstack/react-router' {
       path: '/user'
       fullPath: '/user'
       preLoaderRoute: typeof UserRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/acts_/add': {
+      id: '/acts_/add'
+      path: '/acts/add'
+      fullPath: '/acts/add'
+      preLoaderRoute: typeof ActsAddRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/acts/rate/$token': {
@@ -533,6 +553,7 @@ const rootRouteChildren: RootRouteChildren = {
   ActsRoute: ActsRouteWithChildren,
   CatalogsRoute: CatalogsRoute,
   UserRoute: UserRoute,
+  ActsAddRoute: ActsAddRoute,
   ApiPublicActsBridgeRoute: ApiPublicActsBridgeRoute,
   ApiPublicAppVersionRoute: ApiPublicAppVersionRoute,
   ApiPublicBotButtonLockRoute: ApiPublicBotButtonLockRoute,
