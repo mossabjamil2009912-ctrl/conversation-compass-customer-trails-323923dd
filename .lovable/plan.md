@@ -7,7 +7,14 @@
 1. **الصورة**: زر لالتقاط صورة أو اختيارها من الهاتف، مع معاينة وقص مربع تلقائي وتصغير الحجم قبل الرفع.
 2. **الاسم ورقم الهاتف** (واتساب)، مع التحقق من صحة الرقم.
 3. **الموقع**: قائمة المحافظات اليمنية الـ22 الحالية، وخانة للمدينة، وزر "+ موقع آخر" لكتابة موقع غير موجود في القائمة. ويمكن اختيار أكثر من موقع يعمل فيه المهندس.
-4. **الخدمات**: أزرار اختيار جاهزة من خدمات ACTES الحالية (قياس الأحمال، تركيب منظومات الطاقة، الصيانة، الاستشارات، التصميم والحسابات، برمجة أنظمة التحكم، الإشراف)، وزر "+ خدمة أخرى" لكتابة خدمة جديدة.
+4. **الخدمات**: أزرار اختيار مقسّمة إلى مجموعات، مع زر "+ خدمة أخرى":
+   - **التركيب**: تركيب منظومات High Voltage، تركيب منظومات Low Voltage، تركيب منظومات منزلية، تركيب منظومات تجارية وصناعية، تركيب منظومات ضخ المياه بالطاقة الشمسية، التأريض والحماية من الصواعق.
+   - **البرمجة والتحديث**: برمجة الانفرترات، تحديث الكنترولات، تحديث سوفتوير البطاريات، برمجة أنظمة التحكم.
+   - **دعم العلامات التجارية**: دعم Pylontech، دعم Hithium، دعم Li Power، دعم Deye، دعم Solis، دعم Growatt، دعم Huawei.
+   - **الصيانة**: صيانة الانفرترات، صيانة البطاريات، صيانة الألواح وتنظيفها، فحص الأعطال وتشخيصها، صيانة دورية.
+   - **الربط والاتصالات**: ربط البطاريات بالانفرتر (CAN/RS485)، ربط الانفرترات على التوازي، ربط المنظومة بالشبكة العامة أو المولّد، المراقبة عن بُعد (Wi-Fi/تطبيقات).
+   - **الدراسات والإشراف**: قياس الأحمال، التصميم والحسابات الهندسية، تقارير PVsyst، المخططات الكهربائية (SLD)، الاستشارات الهندسية، الإشراف الهندسي.
+   - تبقى خدمات المهندسين الحاليين كما هي، وتُعرض في صفحة ACTES وفلاترها بالقائمة الجديدة.
 5. **التخصص**: كل التخصصات الموجودة (كهربائية، ميكانيكية، اتصالات وشبكات، تكنولوجيا المعلومات، طاقة متجددة، تحكم وأتمتة، إلكترونيات، صناعية، ميكاترونكس) **مع إضافة هندسة مدنية**، وزر "+ تخصص آخر". وتُضاف سنوات الخبرة هنا أيضاً.
    - أي خيار جديد يُكتب يُحفظ ويظهر تلقائياً في القائمة للمرة القادمة، وفي فلاتر صفحة ACTES.
 6. **المشاريع السابقة**: إضافة مشروع بعنوان ووصف قصير وحتى 6 صور، ويمكن إضافة أكثر من مشروع.
@@ -26,6 +33,7 @@
 - New route `src/routes/acts.add.tsx`; new server functions in `src/lib/acts-adder.functions.ts`: `adderCheck`, `adderSaveEngineer` (insert/update with status forced to `pending`, kind `engineer`), `adderListMine` (rows tagged by an `added_by` = 'adder' marker), reusing `actsUpload` for images.
 - Migration: add nullable `added_via text` column to `acts_engineers` to mark rows created through the link.
 - Image resize/crop client-side via canvas before upload; draft kept in localStorage (client-only).
+- Replace `SERVICES`/`REG_SERVICES` in `src/lib/acts-data.ts` with a grouped `SERVICE_GROUPS` list (flattened for filters); existing engineers' saved service strings are kept unchanged and still display.
 - Add "هندسة مدنية" to `SPECIALTIES` in `src/lib/acts-data.ts` (also appears in public registration and filters).
 - Custom options: new table `acts_options (kind text, value text, primary key(kind,value))`, server-only (service_role grant, RLS no policies); `adderListOptions` merges built-in lists with saved ones; saving an engineer upserts any new values. Extra locations go in a new nullable `extra_locations text[]` column on `acts_engineers`.
 - Reuse the existing zod limits from `actsRegister`; dismissible layers use `useBackLayer`.
