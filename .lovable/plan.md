@@ -1,0 +1,28 @@
+# صفحة خاصة لإضافة المهندسين
+
+## الفكرة
+رابط ثابت (مثلاً `/acts/add`) يفتح صفحة بسيطة. عند فتحها يُطلب "رمز إضافة المهندسين"، وهو رمز منفصل عن كلمة مرور لوحة التحكم. من يملك الرمز يستطيع إضافة المهندسين وتعديل ما أضافه، ولا يرى شيئاً آخر من الـ CRM.
+
+## نموذج الإضافة (خطوة واحدة، مناسب للجوال)
+1. **الصورة**: زر لالتقاط صورة أو اختيارها من الهاتف، مع معاينة وقص مربع تلقائي وتصغير الحجم قبل الرفع.
+2. **الاسم ورقم الهاتف** (واتساب)، مع التحقق من صحة الرقم.
+3. **الموقع**: المحافظة (قائمة اختيار) والمدينة، وزر اختياري "موقعي الحالي".
+4. **الخدمات**: أزرار اختيار جاهزة من خدمات ACTES الحالية (تركيب، صيانة، تصميم، مسح أحمال...).
+5. **التخصص وسنوات الخبرة**.
+6. **المشاريع السابقة**: إضافة مشروع بعنوان ووصف قصير وحتى 6 صور، ويمكن إضافة أكثر من مشروع.
+7. **إضافات مفيدة**: نبذة قصيرة، المهارات والأدوات كوسوم سريعة، والبريد (اختياري).
+
+- يظهر شريط تقدّم بسيط، ويُحفظ المسودّة على الجهاز حتى لا تضيع إذا أُغلقت الصفحة.
+- بعد الحفظ تظهر رسالة نجاح وزر "إضافة مهندس آخر".
+- المهندس المضاف يدخل بحالة "بانتظار المراجعة" ويظهر في تبويب ACTES بلوحة التحكم، فتعتمده أنت بضغطة.
+- أسفل النموذج قائمة "المهندسون الذين أضفتهم" مع إمكانية التعديل.
+
+## في لوحة التحكم
+في تبويب ACTES: زر "نسخ رابط إضافة المهندسين" لمشاركته بسهولة.
+
+## Technical details
+- New secret `ENGINEER_ADDER_CODE` requested via add_secret, checked server-side only, separate from `DASHBOARD_PASSWORD`.
+- New route `src/routes/acts.add.tsx`; new server functions in `src/lib/acts-adder.functions.ts`: `adderCheck`, `adderSaveEngineer` (insert/update with status forced to `pending`, kind `engineer`), `adderListMine` (rows tagged by an `added_by` = 'adder' marker), reusing `actsUpload` for images.
+- Migration: add nullable `added_via text` column to `acts_engineers` to mark rows created through the link.
+- Image resize/crop client-side via canvas before upload; draft kept in localStorage (client-only).
+- Reuse the existing zod limits from `actsRegister`; dismissible layers use `useBackLayer`.
