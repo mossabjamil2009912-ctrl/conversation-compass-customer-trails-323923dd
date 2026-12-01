@@ -2,7 +2,7 @@ import { FloatingAppWindow } from "@/components/FloatingAppWindow";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Phone, MessageCircle, Copy, ExternalLink, Search, Plus, Trash2 } from "lucide-react";
+import { Phone, MessageCircle, Copy, ExternalLink, Search, Plus, Trash2, Pencil } from "lucide-react";
 import { actsAdminData, actsSetEngineer, actsUpdateRequest, actsModerate, actsSaveEngineer, actsDeleteEngineer } from "@/lib/acts.functions";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { offlineQuery } from "@/lib/offline-cache";
@@ -48,7 +48,7 @@ export function ActsAdmin({ pw, onOpenChat, onOpenApp }: { pw: string; onOpenCha
   );
 }
 
-function EngList({ pw, rows, refresh, empty, onOpenChat }: { pw: string; rows: Data["engineers"]; refresh: () => void; empty: string; onEdit: (e: Eng) => void; onOpenChat?: ((phone: string, name: string) => void) | undefined }) {
+function EngList({ pw, rows, refresh, empty, onOpenChat, onEdit }: { pw: string; rows: Data["engineers"]; refresh: () => void; empty: string; onEdit: (e: Eng) => void; onOpenChat?: ((phone: string, name: string) => void) | undefined }) {
   const set = useServerFn(actsSetEngineer);
   const del = useServerFn(actsDeleteEngineer);
   const [open, setOpen] = useState<string | null>(null);
@@ -74,10 +74,9 @@ function EngList({ pw, rows, refresh, empty, onOpenChat }: { pw: string; rows: D
         {e.reject_reason && <p className="text-destructive">سبب الرفض: {e.reject_reason}</p>}
       </div>}
       <div className="mt-2 flex flex-wrap gap-1.5">
-        {e.status === "pending" ? (e.phone
-          ? <button className={`${sm} inline-flex items-center gap-1 border-primary bg-primary text-primary-foreground`} onClick={() => onOpenChat?.(e.phone!, e.name)}><MessageCircle className="h-3 w-3" />فتح محادثة واتساب</button>
-          : <span className="text-xs text-muted-foreground">لا يوجد رقم هاتف</span>)
-          : e.status !== "approved" && <button className={`${sm} border-primary text-primary`} onClick={() => act(e.id, "approved")}>اعتماد</button>}
+        {e.status !== "approved" && <button className={`${sm} border-primary bg-primary text-primary-foreground`} onClick={() => act(e.id, "approved")}>اعتماد</button>}
+        <button className={`${sm} inline-flex items-center gap-1 border-border`} onClick={() => onEdit(e)}><Pencil className="h-3 w-3" />تعديل</button>
+        {e.status === "pending" && e.phone && <button className={`${sm} inline-flex items-center gap-1 border-primary text-primary`} onClick={() => onOpenChat?.(e.phone!, e.name)}><MessageCircle className="h-3 w-3" />فتح محادثة واتساب</button>}
         {e.status === "approved" && <button className={`${sm} border-border`} onClick={() => act(e.id, "suspended")}>إيقاف</button>}
         <button className={`${sm} inline-flex items-center gap-1 border-destructive text-destructive`} onClick={async () => { if (!window.confirm(`حذف ${e.name} نهائياً؟`)) return; await del({ data: { pw, id: e.id } }); refresh(); }}><Trash2 className="h-3 w-3" />حذف</button>
       </div>
