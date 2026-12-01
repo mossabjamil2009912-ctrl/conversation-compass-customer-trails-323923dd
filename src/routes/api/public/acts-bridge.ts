@@ -33,11 +33,18 @@ export const Route = createFileRoute("/api/public/acts-bridge")({
         try {
           const { supabaseAdmin } = await import("@/lib/db.server");
           const { BOT_PRESETS } = await import("@/lib/bot-presets");
-          const [{ data: items }, { data: st }] = await Promise.all([
+          const { mergeFormulas } = await import("@/lib/formulas");
+          const [{ data: items }, { data: st }, { data: fr }, { data: texts }, { data: steps }] = await Promise.all([
             supabaseAdmin.from("catalog_items").select("key,name,unit,price,category,label,specs,sort,kind").eq("active", true).neq("kind", "datasheet").order("sort"),
             supabaseAdmin.from("app_settings").select("value").eq("key", "kwh_price").maybeSingle(),
+            supabaseAdmin.from("app_settings").select("text_value").eq("key", "formulas").maybeSingle(),
+            supabaseAdmin.from("bot_texts").select("key,kind,original,value,btn_id,desc_value,place"),
+            supabaseAdmin.from("bot_steps").select("id,trigger_id,trigger_title,body,kind,list_button,options").eq("active", true),
           ]);
-          return json({ kwh_price: st ? Number(st.value) : 290, items: items ?? [], presets: BOT_PRESETS, updated_at: new Date().toISOString() });
+          let fv: unknown = null;
+          try { fv = fr?.text_value ? JSON.parse(fr.text_value) : null; } catch { fv = null; }
+          // formulas + flow are public config (no customer data) so the ACTS app mirrors the CRM's sizing and step edits live.
+          return new Response(JSON.stringify({ kwh_price: st ? Number(st.value) : 290, items: items ?? [], presets: BOT_PRESETS, formulas: mergeFormulas(fv), flow: { texts: texts ?? [], steps: steps ?? [] }, updated_at: new Date().toISOString() }), { headers: { ...CORS, "content-type": "application/json", "cache-control": "no-store" } });
         } catch (e) {
           return json({ error: (e as Error).message }, 500);
         }
