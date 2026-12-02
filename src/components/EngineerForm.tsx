@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Camera, Plus, X, Check, Pencil, MapPin, LocateFixed, ImagePlus, LogOut } from "lucide-react";
+import { Camera, Plus, X, Check, Pencil, MapPin, LocateFixed, ImagePlus, LogOut, GraduationCap, Map as MapIcon, Wrench, ChevronDown, Search, type LucideIcon } from "lucide-react";
 import { adderCheck, adderOptions, adderListMine, adderSaveEngineer, joinOptions, joinLoad, joinSave } from "@/lib/acts-adder.functions";
 import { actsUpload } from "@/lib/acts.functions";
 import { SPECIALTIES, SERVICE_GROUPS, GOVERNORATES, ENG_STATUS } from "@/lib/acts-data";
@@ -10,7 +10,6 @@ import { useBackLayer } from "@/lib/use-back-layer";
 
 const inp = "w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-primary";
 const btn = "rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground disabled:opacity-50";
-const chip = (on: boolean) => `flex min-h-10 w-full items-center justify-center rounded-xl border text-center leading-snug px-3 py-1.5 text-xs font-semibold ${on ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card"}`;
 const CODE_KEY = "actes-adder-code";
 const DRAFT_KEY = "actes-adder-draft";
 
@@ -137,38 +136,16 @@ function Adder({ code, phone, onLogout }: { code?: string; phone?: string; onLog
         <input className={inp} placeholder="البريد الإلكتروني" aria-label="البريد" dir="ltr" value={f.email} onChange={(e) => set("email", e.target.value)} />
       </Card>
 
-      <Card t="الموقع">
-        <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2">
-          <select className={inp} aria-label="المحافظة" value={f.governorate} onChange={(e) => set("governorate", e.target.value)}><option value="">المحافظة</option>{locations.map((x) => <option key={x}>{x}</option>)}</select>
-          <input className={inp} placeholder="المدينة / المنطقة" aria-label="المدينة" value={f.city} onChange={(e) => set("city", e.target.value)} />
+      <Card t="الموقع والتخصص والخدمات">
+        <div className="divide-y divide-border overflow-hidden rounded-xl border border-border">
+          <Picker icon={GraduationCap} label="التخصص" value={f.specialty ? [f.specialty] : []} groups={[["", specialties]]} onChange={(v) => set("specialty", v[0] ?? "")} addLabel="تخصص آخر" onAdd={(v) => { remember("specialty", v); set("specialty", v); }} />
+          <Picker icon={MapPin} label="المحافظة" value={f.governorate ? [f.governorate] : []} groups={[["", locations]]} onChange={(v) => set("governorate", v[0] ?? "")} addLabel="موقع آخر" onAdd={(v) => { if (!GOVERNORATES.includes(v)) remember("location", v); set("governorate", v); }}
+            extra={<button type="button" onClick={locate} disabled={locating} className="inline-flex items-center gap-1 text-xs font-semibold text-primary"><LocateFixed className="h-3.5 w-3.5" />{locating ? "جارٍ تحديد الموقع..." : "موقعي الحالي"}</button>} />
+          <Picker icon={MapIcon} label="مناطق أخرى يعمل بها" multi value={f.extra_locations} groups={[["", locations.filter((x) => x !== f.governorate)]]} onChange={(v) => set("extra_locations", v)} addLabel="موقع آخر" onAdd={(v) => { if (!GOVERNORATES.includes(v)) remember("location", v); if (!f.extra_locations.includes(v)) toggle("extra_locations", v); }} />
+          <Picker icon={Wrench} label="الخدمات" multi value={f.services} groups={[...SERVICE_GROUPS, ...(customServices.length ? [["خدمات أخرى", customServices] as [string, string[]]] : [])]} onChange={(v) => set("services", v)} addLabel="خدمة أخرى" onAdd={(v) => { remember("service", v); if (!f.services.includes(v)) toggle("services", v); }} />
         </div>
-        <button type="button" onClick={locate} disabled={locating} className="inline-flex items-center gap-1 text-xs font-semibold text-primary"><LocateFixed className="h-3.5 w-3.5" />{locating ? "جارٍ تحديد الموقع..." : "موقعي الحالي"}</button>
-        <p className="pt-1 text-xs font-semibold text-muted-foreground">مناطق أخرى يعمل بها</p>
-        <div className="flex flex-wrap gap-2">
-          {f.extra_locations.map((x) => <button type="button" key={x} className={chip(true)} onClick={() => toggle("extra_locations", x)}><MapPin className="ml-1 inline h-3 w-3" />{x} ×</button>)}
-          <AddOther label="+ موقع آخر" suggestions={locations.filter((x) => x !== f.governorate && !f.extra_locations.includes(x))} onAdd={(v) => { if (!GOVERNORATES.includes(v)) remember("location", v); if (!f.extra_locations.includes(v)) toggle("extra_locations", v); }} />
-        </div>
-      </Card>
-
-      <Card t="التخصص والخبرة">
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-          {specialties.map((x) => <button type="button" key={x} className={chip(f.specialty === x)} onClick={() => set("specialty", f.specialty === x ? "" : x)}>{x}</button>)}
-          {f.specialty && !specialties.includes(f.specialty) && <button type="button" className={chip(true)} onClick={() => set("specialty", "")}>{f.specialty}</button>}
-          <AddOther label="+ تخصص آخر" onAdd={(v) => { remember("specialty", v); set("specialty", v); }} />
-        </div>
+        {f.services.length > 0 && <div className="flex flex-wrap gap-1.5">{f.services.map((x) => <button type="button" key={x} onClick={() => toggle("services", x)} className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">{x}<X className="h-3 w-3" /></button>)}</div>}
         <label className="flex items-center gap-2 text-sm"><span className="shrink-0">سنوات الخبرة</span><input className={`${inp} w-24`} inputMode="numeric" aria-label="سنوات الخبرة" value={f.years_exp} onChange={(e) => set("years_exp", e.target.value.replace(/\D/g, "").slice(0, 2))} /></label>
-      </Card>
-
-      <Card t="الخدمات">
-        {SERVICE_GROUPS.map(([g, l]) => (
-          <div key={g} className="space-y-1.5"><p className="text-xs font-bold text-muted-foreground">{g}</p>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{l.map((x) => <button type="button" key={x} className={chip(f.services.includes(x))} onClick={() => toggle("services", x)}>{x}</button>)}</div></div>
-        ))}
-        <div className="space-y-1.5"><p className="text-xs font-bold text-muted-foreground">خدمات أخرى</p>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-            {customServices.map((x) => <button type="button" key={x} className={chip(f.services.includes(x))} onClick={() => toggle("services", x)}>{x}</button>)}
-            <AddOther label="+ خدمة أخرى" onAdd={(v) => { remember("service", v); if (!f.services.includes(v)) toggle("services", v); }} />
-          </div></div>
       </Card>
 
       <Card t="المشاريع السابقة">
@@ -187,10 +164,8 @@ function Adder({ code, phone, onLogout }: { code?: string; phone?: string; onLog
         {f.projects.length < 10 && <button type="button" className="inline-flex items-center gap-1 text-sm font-semibold text-primary" onClick={() => set("projects", [...f.projects, { title: "", desc: "", images: [] }])}><Plus className="h-4 w-4" />إضافة مشروع</button>}
       </Card>
 
-      <Card t="نبذة ومهارات">
+      <Card t="نبذة">
         <textarea className={inp} rows={3} placeholder="نبذة قصيرة عن المهندس" aria-label="نبذة" value={f.bio} onChange={(e) => set("bio", e.target.value)} />
-        <Tags label="المهارات" values={f.skills} onChange={(v) => set("skills", v)} />
-        <Tags label="الأدوات والبرامج" values={f.tools} onChange={(v) => set("tools", v)} />
       </Card>
 
       {m.error && !/الرمز غير صحيح/.test((m.error as Error).message) && <p className="text-sm text-destructive">{(m.error as Error).message}</p>}
@@ -258,30 +233,51 @@ function Card({ t, children }: { t: string; children: ReactNode }) {
   return <section className="space-y-3 rounded-2xl border border-border bg-card p-4"><h2 className="font-bold">{t}</h2>{children}</section>;
 }
 
-function AddOther({ label, onAdd, suggestions }: { label: string; onAdd: (v: string) => void; suggestions?: string[] }) {
+function Picker({ icon: Icon, label, value, groups, onChange, multi, addLabel, onAdd, extra }: { icon: LucideIcon; label: string; value: string[]; groups: [string, string[]][]; onChange: (v: string[]) => void; multi?: boolean; addLabel: string; onAdd: (v: string) => void; extra?: ReactNode }) {
   const [open, setOpen] = useState(false);
-  const [v, setV] = useState("");
-  const add = () => { const t = v.trim(); if (t) onAdd(t); setV(""); setOpen(false); };
-  if (!open) return <button type="button" className="rounded-full border border-dashed border-primary px-3 py-1.5 text-xs font-semibold text-primary" onClick={() => setOpen(true)}>{label}</button>;
-  const id = `opt-${label}`;
+  const [q, setQ] = useState("");
+  const [nv, setNv] = useState("");
+  useBackLayer(open, () => setOpen(false));
+  const close = () => { setOpen(false); setQ(""); setNv(""); };
+  const pick = (x: string) => { if (multi) onChange(value.includes(x) ? value.filter((y) => y !== x) : [...value, x]); else { onChange(value[0] === x ? [] : [x]); close(); } };
+  const shown = value.length === 0 ? "اختر" : multi && value.length > 2 ? `${value.length} مختارة` : value.join("، ");
+  const t = q.trim();
+  const list = groups.map(([g, l]) => [g, l.filter((x) => !t || x.includes(t))] as const).filter(([, l]) => l.length);
+  const add = () => { const v = nv.trim(); if (v) { onAdd(v); setNv(""); if (!multi) close(); } };
   return (
-    <span className="inline-flex items-center gap-1">
-      <input autoFocus list={suggestions ? id : undefined} className="w-40 rounded-full border border-primary bg-background px-3 py-1.5 text-xs outline-none" aria-label={label} value={v} onChange={(e) => setV(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(); } if (e.key === "Escape") setOpen(false); }} />
-      {suggestions && <datalist id={id}>{suggestions.map((s) => <option key={s} value={s} />)}</datalist>}
-      <button type="button" aria-label="إضافة" onClick={add} className="rounded-full bg-primary p-1.5 text-primary-foreground"><Check className="h-3 w-3" /></button>
-      <button type="button" aria-label="إلغاء" onClick={() => setOpen(false)} className="p-1"><X className="h-3 w-3" /></button>
-    </span>
-  );
-}
-
-function Tags({ label, values, onChange }: { label: string; values: string[]; onChange: (v: string[]) => void }) {
-  const [v, setV] = useState("");
-  const add = () => { const t = v.trim(); if (t && !values.includes(t)) onChange([...values, t]); setV(""); };
-  return (
-    <div className="space-y-1.5"><p className="text-xs font-bold text-muted-foreground">{label}</p>
-      <div className="flex flex-wrap items-center gap-2">
-        {values.map((x) => <button type="button" key={x} className={chip(true)} onClick={() => onChange(values.filter((y) => y !== x))}>{x} ×</button>)}
-        <input className="w-40 rounded-full border border-border bg-background px-3 py-1.5 text-xs outline-none focus:border-primary" placeholder="اكتب ثم Enter" aria-label={label} value={v} onChange={(e) => setV(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(); } }} onBlur={add} />
-      </div></div>
+    <>
+      <button type="button" onClick={() => setOpen(true)} className="flex w-full items-center gap-3 bg-card px-3 py-3 text-right">
+        <Icon className="h-4 w-4 shrink-0 text-primary" />
+        <span className="shrink-0 text-sm font-semibold">{label}</span>
+        <span className={`min-w-0 flex-1 truncate text-left text-sm ${value.length ? "text-foreground" : "text-muted-foreground"}`}>{shown}</span>
+        <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
+      </button>
+      {open && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-foreground/40 sm:items-center" onClick={close}>
+          <div dir="rtl" role="dialog" aria-label={label} className="flex max-h-[85vh] w-full max-w-lg flex-col rounded-t-3xl bg-background shadow-2xl sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
+            <div className="mx-auto mt-2 h-1 w-10 rounded-full bg-muted sm:hidden" />
+            <div className="flex items-center justify-between px-4 pb-2 pt-3"><h3 className="flex items-center gap-2 font-bold"><Icon className="h-4 w-4 text-primary" />{label}</h3><button type="button" aria-label="إغلاق" onClick={close}><X className="h-5 w-5 text-muted-foreground" /></button></div>
+            <div className="px-4 pb-2"><div className="relative"><Search className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><input className={`${inp} pr-9`} placeholder="بحث" aria-label={`بحث في ${label}`} value={q} onChange={(e) => setQ(e.target.value)} /></div>{extra && <div className="pt-2">{extra}</div>}</div>
+            <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
+              {list.map(([g, l]) => (
+                <div key={g || "all"} className="pb-1">
+                  {g && <p className="sticky top-0 bg-background px-2 pb-1 pt-3 text-xs font-bold text-muted-foreground">{g}</p>}
+                  {l.map((x) => { const on = value.includes(x); return (
+                    <button type="button" key={x} onClick={() => pick(x)} className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-right text-sm ${on ? "bg-primary/10 font-semibold text-primary" : "hover:bg-muted"}`}>
+                      <span className={`flex h-5 w-5 shrink-0 items-center justify-center border ${multi ? "rounded-md" : "rounded-full"} ${on ? "border-primary bg-primary text-primary-foreground" : "border-border"}`}>{on && <Check className="h-3 w-3" />}</span>
+                      <span className="min-w-0 flex-1">{x}</span>
+                    </button>); })}
+                </div>
+              ))}
+              {list.length === 0 && <p className="p-4 text-center text-sm text-muted-foreground">لا توجد نتائج</p>}
+            </div>
+            <div className="space-y-2 border-t border-border p-3">
+              <div className="flex gap-2"><input className={inp} placeholder={`إضافة ${addLabel}`} aria-label={`إضافة ${addLabel}`} value={nv} onChange={(e) => setNv(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(); } }} /><button type="button" aria-label="إضافة" onClick={add} disabled={!nv.trim()} className="shrink-0 rounded-xl border border-primary px-3 text-primary disabled:opacity-40"><Plus className="h-4 w-4" /></button></div>
+              {multi && <button type="button" className={`${btn} w-full`} onClick={close}>تم{value.length ? ` (${value.length})` : ""}</button>}
+            </div>
+          </div>
+        </div>
+      )}
+    </>
   );
 }
