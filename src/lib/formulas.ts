@@ -326,8 +326,8 @@ export function applyEquations<L extends EqLine>(lines: L[], items: EqItem[], ke
   }
   const invLines = lines.map((l, i) => (cat[i]?.category === "inverters" ? { key: cat[i]?.key ?? l.key, qty: l.qty } : null)).filter((x): x is { key: string; qty: number } => !!x);
   const eqOut0 = applyEquationsInner(lines.filter((_, i) => cat[i]?.category !== "grid_panels"), ok, keyOf, f, strings, invQty, invLines, three !== false, hv);
-  const grid = hv && invQty >= 2 && f.gridPanel ? pickGridPanel(ok, invLines, f).item : undefined;
-  const eqOut = grid && eqOut0[0] ? [...eqOut0, { ...eqOut0[0], key: grid.key, name: grid.name, unit: grid.unit, price: Number(grid.price ?? 0), qty: 1, specs: specsOfItem(grid), auto: false }] : eqOut0;
+  // AC Protection Grid is an optional extra (extra-bundles.ts): keep a chosen one, never auto-add.
+  const eqOut = [...eqOut0, ...lines.filter((_, i) => cat[i]?.category === "grid_panels")];
   // Residential systems never take the inverter→panel AC cable.
   return type === "res" ? eqOut.filter((l) => !/^AC_CABLE_/.test(l.key)) : withAcCables(eqOut, ok, keyOf, f.acCablePerInv, f);
 }

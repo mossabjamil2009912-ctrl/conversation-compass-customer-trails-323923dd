@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { DEFAULT_FORMULAS as D, applyEquations, pickGridPanel, type EqItem, type EqLine } from "@/lib/formulas";
 import { sldData } from "@/lib/sld-data";
+import { extraBundles } from "@/lib/extra-bundles";
 
 const item = (key: string, category: string, name: string, specs: string[] = []): EqItem => ({ key, category, name, unit: "حبة", price: 0, specs, active: true, kind: "item" });
 const grid = (kw: number, n: number, br: number, main: number) => item(`grid_${kw}_${n}`, "grid_panels", `لوحة AC Protection Grid ${kw}kw`, [`قاطع رئيسي MCCB 4P ${main}A`, `قاطع فرعي MCCB 4P ${br}A عدد (${n})`, "مانع صواعق AC SPD 4P 40kA"]);
@@ -21,16 +22,22 @@ describe("AC Protection Grid", () => {
     const p = pickGridPanel(CAT, [{ key: "INV_SOLIS_125K_3P_HV", qty: 2 }], D);
     expect(p.reqMainA).toBeCloseTo(474.9, 0);
     expect(p.item?.key).toBe("grid_125_2");
-    expect(run("INV_SOLIS_125K_3P_HV", 2, 360).filter((l) => l.key.startsWith("grid_")).map((l) => l.key)).toEqual(["grid_125_2"]);
   });
   it("3 inverters need a 3-branch panel", () => {
     expect(pickGridPanel(CAT, [{ key: "INV_SOLIS_125K_3P_HV", qty: 3 }], D).item?.key).toBe("grid_125_3");
   });
-  it("a single HV inverter gets no grid panel", () => {
-    expect(run("INV_DEYE_30K_3P_HV", 1, 36).some((l) => l.key.startsWith("grid_"))).toBe(false);
+  it("is never added automatically by the equations", () => {
+    expect(run("INV_SOLIS_125K_3P_HV", 2, 360).some((l) => l.key.startsWith("grid_"))).toBe(false);
   });
-  it("turning the rule off removes it", () => {
-    expect(run("INV_SOLIS_125K_3P_HV", 2, 360, { ...D, gridPanel: false }).some((l) => l.key.startsWith("grid_"))).toBe(false);
+  it("is added only when the user picks the option", () => {
+    const g = pickGridPanel(CAT, [{ key: "INV_SOLIS_125K_3P_HV", qty: 2 }], D).item;
+    const sel = { gnd: false, lp: false, mount: null };
+    expect(extraBundles({ ...sel, grid: false }, 2, 360, CAT, g)).toEqual([]);
+    expect(extraBundles({ ...sel, grid: true }, 2, 360, CAT, g).map((l) => [l.key, l.qty])).toEqual([["grid_125_2", 1]]);
+  });
+  it("a chosen panel survives re-running the equations", () => {
+    const lines = [line("PV_SUNTECH_720", 360), line("INV_SOLIS_125K_3P_HV", 2), line("DCBOX_1500_6", 1), line("ac_16", 1), line("cable", 1), line("mc4_connector", 1), line("grid_125_2", 1)];
+    expect(applyEquations(lines, CAT, () => null, D).some((l) => l.key === "grid_125_2")).toBe(true);
   });
   it("SLD shows the grid board with main, branches (x2) and SPD", () => {
     const g = CAT.find((i) => i.key === "grid_125_2")!;

@@ -326,7 +326,7 @@ export function FormulasDialog({ pw, code, onClose }: { pw: string; code: string
           <Nt>تُضاف بين الكهرباء العمومية/المولد والإنفرترات عند وجود إنفرترين فأكثر · قاطع فرعي لكل إنفرتر</Nt>
         </L>
         <label className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2 text-sm">
-          <span>إضافة لوحة AC Protection Grid تلقائياً</span>
+          <span>إظهار بند لوحة AC Protection Grid (اختياري في عرض السعر)</span>
           <input type="checkbox" className="h-4 w-4 accent-primary" checked={fx.gridPanel} onChange={(e) => up({ gridPanel: e.target.checked })} />
         </label>
       </Eq>}
