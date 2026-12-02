@@ -409,7 +409,7 @@ function keySpecs(r: { specs?: unknown } | undefined): string[] {
   return out;
 }
 const STORAGE_KEY_RE: Record<string, RegExp> = { h112s: /HITHIUM_16K_HV/, m1: /PYLON_M1_/, m5: /PYLON_M5/, m1d: /PYLON_M1D/, reef: /REEFMAGIC/, cab261: /261/, cab313: /313/, cab112: /112C/i };
-const Specs = ({ r }: { r: { specs?: unknown } | undefined }) => { const l = keySpecs(r); return l.length ? <div className="mt-1 text-xs font-normal leading-relaxed text-muted-foreground">{l.join(" · ")}</div> : null; };
+const Specs = ({ r }: { r: { specs?: unknown } | undefined }) => { const l = keySpecs(r); return l.length ? <div className="mt-0.5 text-[11px] font-normal leading-snug text-muted-foreground">{l.join(" · ")}</div> : null; };
 
 export function QuoteBuilder({ pw, initialCustomerId, userMode = false }: { pw: string; initialCustomerId?: string | null; userMode?: boolean }) {
   const listC = useServerFn(listCatalog), listCu = useServerFn(listCustomers), save = useServerFn(saveQuote), sendA = useServerFn(sendAttachment), listQ = useServerFn(listQuotes), ensureC = useServerFn(ensureCustomerByPhone), upPdf = useServerFn(uploadQuotePdf);
@@ -1024,9 +1024,9 @@ export function QuoteBuilder({ pw, initialCustomerId, userMode = false }: { pw: 
         {lvBat && (!userMode || uBat) && (
           <div className="rounded-xl border border-primary/30 bg-card p-2">
             <div className={userMode ? "mb-2 text-center text-sm font-bold" : "mb-1 text-xs font-bold"}>اختر نوع البطارية:</div>
-            <div className={userMode ? "flex flex-col gap-2" : "flex flex-wrap gap-1"}>
+            <div className={userMode ? "flex flex-col gap-1.5" : "flex flex-wrap gap-1"}>
               {lvBat.opts.map((o) => (
-                <button key={o} type="button" onClick={() => { pickLvBat(o); setBatDone(true); }} aria-pressed={lvBat.current === o} className={`rounded-lg border font-semibold ${userMode ? "w-full px-3 py-3 text-right text-sm" : "px-2 py-1 text-xs"} ${lvBat.current === o ? "border-primary bg-primary text-primary-foreground [&_.text-muted-foreground]:text-primary-foreground/85" : "bg-card hover:bg-muted"}`}><div>{lvBat.current === o ? "✓ " : ""}{LV_BAT_LABELS[o]}</div>{userMode && <Specs r={lvCatalogItem(o, items as EqItem[]) as { specs?: unknown } | undefined} />}</button>
+                <button key={o} type="button" onClick={() => { pickLvBat(o); setBatDone(true); }} aria-pressed={lvBat.current === o} className={`rounded-lg border font-semibold ${userMode ? "w-full px-2.5 py-1.5 text-right text-xs" : "px-2 py-1 text-xs"} ${lvBat.current === o ? "border-primary bg-primary text-primary-foreground [&_.text-muted-foreground]:text-primary-foreground/85" : "bg-card hover:bg-muted"}`}><div>{lvBat.current === o ? "✓ " : ""}{LV_BAT_LABELS[o]}</div>{userMode && <Specs r={lvCatalogItem(o, items as EqItem[]) as { specs?: unknown } | undefined} />}</button>
               ))}
             </div>
           </div>
@@ -1035,14 +1035,14 @@ export function QuoteBuilder({ pw, initialCustomerId, userMode = false }: { pw: 
           <div className="rounded-xl border border-primary/30 bg-card p-2">
             <div className={userMode ? "mb-2 text-center text-sm font-bold" : "mb-1 text-xs font-bold"}>اختر نظام تخزين الطاقة:</div>
             {(() => { const cap = nightNeed ?? hvCapacity(hvBase, items as EqItem[]); const groups = STORAGE_GROUPS.map((g) => ({ ...g, opts: g.opts.filter((c) => storageAvailable(c, cap)) })).filter((g) => g.opts.length); const cur = groups.find((g) => g.g === stGroup) ?? groups[0]; return (<>
-            <div className={userMode ? "flex flex-col gap-2" : "flex flex-wrap gap-1"}>
+            <div className={userMode ? "flex flex-col gap-1.5" : "flex flex-wrap gap-1"}>
               {groups.map((g) => (
-                <button key={g.g} type="button" onClick={() => { setStGroup(g.g); if (g.opts.length === 1 || g.g === "bat") { pickStorage(g.opts[0]!); setBatDone(true); } }} aria-pressed={cur?.g === g.g} className={`rounded-lg border font-semibold ${userMode ? "w-full px-3 py-3 text-right text-sm" : "px-2 py-1 text-xs"} ${cur?.g === g.g ? "border-primary bg-primary text-primary-foreground [&_.text-muted-foreground]:text-primary-foreground/85" : "bg-card hover:bg-muted"}`}><div>{cur?.g === g.g ? "✓ " : ""}{g.label}</div>{userMode && g.opts.length === 1 && <Specs r={items.find((i) => STORAGE_KEY_RE[g.opts[0]!]?.test(i.key) && i.category === "batteries")} />}</button>
+                <button key={g.g} type="button" onClick={() => { setStGroup(g.g); if (g.opts.length === 1 || g.g === "bat") { pickStorage(g.opts[0]!); setBatDone(true); } }} aria-pressed={cur?.g === g.g} className={`rounded-lg border font-semibold ${userMode ? "w-full px-2.5 py-1.5 text-right text-xs" : "px-2 py-1 text-xs"} ${cur?.g === g.g ? "border-primary bg-primary text-primary-foreground [&_.text-muted-foreground]:text-primary-foreground/85" : "bg-card hover:bg-muted"}`}><div>{cur?.g === g.g ? "✓ " : ""}{g.label}</div>{userMode && g.opts.length === 1 && <Specs r={items.find((i) => STORAGE_KEY_RE[g.opts[0]!]?.test(i.key) && i.category === "batteries")} />}</button>
               ))}
             </div>
-            {cur && cur.opts.length > 1 && <div className={`mt-1 border-t pt-1 ${userMode ? "flex flex-col gap-2" : "flex flex-wrap gap-1"}`}>
+            {cur && cur.opts.length > 1 && <div className={`mt-1 border-t pt-1 ${userMode ? "flex flex-col gap-1.5" : "flex flex-wrap gap-1"}`}>
               {cur.opts.map((c) => (
-                <button key={c} type="button" onClick={() => { pickStorage(c); setBatDone(true); }} aria-pressed={storage === c} className={`rounded-lg border font-semibold ${userMode ? "w-full px-3 py-3 text-right text-sm" : "px-2 py-1 text-xs"} ${storage === c ? "border-primary bg-primary/15" : "bg-card hover:bg-muted"}`}><div>{storage === c ? "✓ " : ""}{STORAGE_LABELS[c]}</div>{userMode && <Specs r={items.find((i) => STORAGE_KEY_RE[c]?.test(i.key))} />}</button>
+                <button key={c} type="button" onClick={() => { pickStorage(c); setBatDone(true); }} aria-pressed={storage === c} className={`rounded-lg border font-semibold ${userMode ? "w-full px-2.5 py-1.5 text-right text-xs" : "px-2 py-1 text-xs"} ${storage === c ? "border-primary bg-primary/15" : "bg-card hover:bg-muted"}`}><div>{storage === c ? "✓ " : ""}{STORAGE_LABELS[c]}</div>{userMode && <Specs r={items.find((i) => STORAGE_KEY_RE[c]?.test(i.key))} />}</button>
               ))}
             </div>}
             </>); })()}
