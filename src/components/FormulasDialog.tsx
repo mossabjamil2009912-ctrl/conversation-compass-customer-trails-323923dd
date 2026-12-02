@@ -319,6 +319,17 @@ export function FormulasDialog({ pw, code, onClose }: { pw: string; code: string
         {!single && <Num label="مقسوم ثري فاز (√3×380)" value={fx.acThreeDiv} onChange={(v) => up({ acThreeDiv: v })} />}
         <Num label="معامل الأمان" value={fx.acSafety} onChange={(v) => up({ acSafety: v })} />
       </Eq>
+      {hv && <Eq n={++n + 1} title="صنف لوحة AC Protection Grid">
+        <L>
+          <Ln l="القاطع الرئيسي"><Fr n="مجموع واط الإنفرترات" d={<R><V>√3</V><O c="×" /><V>380</V></R>} /><O c="×" />معامل الأمان</Ln>
+          <Ln l="القاطع الفرعي"><Fr n="واط إنفرتر واحد" d={<R><V>√3</V><O c="×" /><V>380</V></R>} /><O c="×" />معامل الأمان</Ln>
+          <Nt>تُضاف بين الكهرباء العمومية/المولد والإنفرترات عند وجود إنفرترين فأكثر · قاطع فرعي لكل إنفرتر</Nt>
+        </L>
+        <label className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2 text-sm">
+          <span>إضافة لوحة AC Protection Grid تلقائياً</span>
+          <input type="checkbox" className="h-4 w-4 accent-primary" checked={fx.gridPanel} onChange={(e) => up({ gridPanel: e.target.checked })} />
+        </label>
+      </Eq>}
       <Eq n={++n + 1} title="صنف كابل DC">
         <L><Ln l="أمتار كابل DC">عدد الاسترنقات<O c="×" />أمتار لكل استرنق</Ln></L>
         <Num label="أمتار كابل DC لكل استرنق" value={fx.dcCablePerString} onChange={(v) => up({ dcCablePerString: v })} />

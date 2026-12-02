@@ -96,8 +96,10 @@ export function sldData(spec: SystemSpec, items: ReportItems, f: Formulas = F) {
   // Combiner panels collect inverter outputs to the loads, so they belong to the EPS Backup Board, not AC Protection.
   const isCombiner = (l: QuoteLine) => l.category === "combiner_panels" || /لوحة تجميع|combiner/i.test(l.name);
   const combiners = equipment.filter(isCombiner);
-  const ac = equipment.filter((l) => !isCombiner(l) && (/لوحة حماية|حماية كهرباء|AC.*(?:board|panel)/i.test(l.name) || /^(ac_panel|ac_panels)$/.test(l.category ?? "")));
-  const spds = equipment.filter((l) => l.category !== "lightning" && has(l, /\bSPD\b|surge|مانع(?:ات)?\s*(?:ال)?صواعق/i));
+  const isGrid = (l: QuoteLine) => l.category === "grid_panels" || /Protection Grid/i.test(l.name);
+  const grids = equipment.filter(isGrid);
+  const ac = equipment.filter((l) => !isCombiner(l) && !isGrid(l) && (/لوحة حماية|حماية كهرباء|AC.*(?:board|panel)/i.test(l.name) || /^(ac_panel|ac_panels)$/.test(l.category ?? "")));
+  const spds = equipment.filter((l) => l.category !== "lightning" && l.category !== "grid_panels" && has(l, /\bSPD\b|surge|مانع(?:ات)?\s*(?:ال)?صواعق/i));
   const spdDc = spds.filter((l) => l.category === "dc_boxes" || has(l, /\bDC\b|تيار مستمر/i));
   const spdAc = spds.filter((l) => !spdDc.includes(l) && has(l, /\bAC\b|تيار متردد/i));
   const rcds = equipment.filter((l) => has(l, /\b(?:RCD|RCCB|ELCB)\b|تفاضلي/i));
@@ -132,6 +134,11 @@ export function sldData(spec: SystemSpec, items: ReportItems, f: Formulas = F) {
   const brk = (s: string) => ascii(s).replace(/^.*?(MCB|MCCB)/i, "$1");
   const inA = amps(acIn), outA = amps(acOut);
   const acRows = [`Iac~: ${compare(acI, inA.length ? Math.max(...inA) : acRatingA.length ? Math.max(...acRatingA) : undefined, "A")}`, ...acIn.map((s) => `In: ${brk(s)}`), ...protection(spdAc, "SPD"), ...protection(rcds, "RCD")];
+  const gSpecs = grids.flatMap((l) => l.specs ?? []);
+  const gMain = gSpecs.filter((s) => /رئيسي|main/i.test(s) && /MCCB|MCB/i.test(s));
+  const gSub = gSpecs.filter((s) => /فرعي|branch|sub/i.test(s) && /MCCB|MCB/i.test(s)).map((s) => { const n = s.match(/عدد\s*\((\d+)\)/)?.[1]; return `Sub: ${brk(s).replace(/\s*عدد.*$/, "").trim()}${n ? ` (x${n})` : ""}`; });
+  const gMainA = amps(gMain);
+  const gridRows = grids.length ? [`Iac~: ${compare(acI, gMainA.length ? Math.max(...gMainA) : undefined, "A")}`, ...gMain.map((s) => `Main: ${brk(s)}`), ...gSub, ...gSpecs.filter((s) => /\bSPD\b/i.test(s)).map((s) => `SPD: ${ascii(s)}`)] : [];
   const cbSpecs = combiners.flatMap((l) => l.specs ?? []);
   const sub = cbSpecs.filter((s) => /فرعي|branch|sub/i.test(s) && /MCCB|MCB/i.test(s)).map((s) => { const n = s.match(/عدد\s*\((\d+)\)/)?.[1]; return `Sub: ${brk(s).replace(/\s*عدد.*$/, "").trim()}${n ? ` (x${n})` : ""}`; });
   const main = cbSpecs.filter((s) => /رئيسي|main/i.test(s) && /MCCB|MCB/i.test(s));
@@ -149,7 +156,9 @@ export function sldData(spec: SystemSpec, items: ReportItems, f: Formulas = F) {
   if (ac.length && acBoardMax > 0 && acBoardMax < minAcBreaker - 1e-9) warnings.push(`AC BREAKER LOW: ${acBoardMax}A < ${compact(minAcBreaker)}A req`);
   const combMainMax = mainA.length ? Math.max(...mainA) : 0;
   if (combiners.length && combMainMax > 0 && combMainMax < minAcBreaker - 1e-9) warnings.push(`MAIN BREAKER LOW: ${combMainMax}A < ${compact(minAcBreaker)}A req`);
-  return { d, plan, tracks, panelImp, panelVoc, panelVmp, limits, maxPv, acI, minAcBreaker, invBatRange, warnings, batV, batCurrent, inverterRows, batteryRows, dcRows, acRows, epsRows, dc, ac, combiners, spdDc, spdAc, rcds, dcCapacity,
+  const gridMax = gMainA.length ? Math.max(...gMainA) : 0;
+  if (grids.length && gridMax > 0 && gridMax < minAcBreaker - 1e-9) warnings.push(`GRID BREAKER LOW: ${gridMax}A < ${compact(minAcBreaker)}A req`);
+  return { d, plan, tracks, panelImp, panelVoc, panelVmp, limits, maxPv, acI, minAcBreaker, invBatRange, warnings, batV, batCurrent, inverterRows, batteryRows, dcRows, acRows, epsRows, gridRows, dc, ac, combiners, grids, spdDc, spdAc, rcds, dcCapacity,
     inverterTitle: `${items.inverter?.brand || "PV"} Inverter (${spec.three ? "3PH" : "1PH"})`, batteryTitle: `BAT-${items.battery ? items.battery.brand || "—" : "None"}`,
     cables: sldCables(equipment, panelImp, acI, spec.three),
     grounded: equipment.some((l) => l.category === "grounding"), lightning: equipment.some((l) => l.category === "lightning"),

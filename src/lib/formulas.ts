@@ -13,6 +13,7 @@ export type Formulas = {
   acSingleV: number;     // single-phase voltage
   acThreeDiv: number;    // √3 × 380
   acSafety: number;      // breaker safety factor
+  gridPanel: boolean;    // HV with 2+ inverters: add an AC Protection Grid panel on the grid side
   cableM: number;        // cable metres per system
   dcCablePerString: number; // DC cable metres per string (cable qty = strings × this)
   acTable1P: [number, number][]; // AC cable single phase: [up to kW, mm²]
@@ -60,7 +61,7 @@ export const comKey = (kw: number, three: boolean, panels: number) => `${kw}-${t
 export const DEFAULT_FORMULAS: Formulas = {
   days: 26, sun: 5, dod: 0.9, night: { 30: 30, 50: 50, 70: 70 },
   resRanges: [[1.2], [2.5], [2.5], [4], [4], [5, 7.5], [13], [21], [31.7], [35.6], [55.4], [63.4], [71.3], [83.2], [106.9]],
-  dcMaxLines: 10, dcStep: 2, acSingleV: 220, acThreeDiv: 658, acSafety: 1.25, cableM: 1, dcCablePerString: 80, acCablePerInv: 4, acTable1P: [[8, 10], [16, 25]], acTable3P: [[20, 10], [30, 16], [50, 35], [80, 70], [125, 120]], mc4PerString: 1,
+  dcMaxLines: 10, dcStep: 2, acSingleV: 220, acThreeDiv: 658, acSafety: 1.25, gridPanel: true, cableM: 1, dcCablePerString: 80, acCablePerInv: 4, acTable1P: [[8, 10], [16, 25]], acTable3P: [[20, 10], [30, 16], [50, 35], [80, 70], [125, 120]], mc4PerString: 1,
   panelVoc: 48.5, coldFactor: 1.1, vmaxSingle: 500, vmaxThree: 800,
   vmaxHV: 1000, panelVmp: 40.45, panelImp: 17.81, panelIsc: 18.83, vmpHotFactor: 0.85, vmpColdFactor: 1.1, pvLimits: DEFAULT_PV_LIMITS, hvMinBat: 4, hvBatPerBcu: 15, ebcOver: 7,
   panelW: 720, pvSafety: 0.9, pvMax: { INV_DEYE_8K_1P: 12.8, INV_DEYE_12K_1P: 19.2, INV_DEYE_12K_3P: 15.6, INV_DEYE_16K_1P: 25.6, INV_DEYE_16K_3P: 25.6, INV_DEYE_20K_3P: 32, INV_DEYE_30K_3P_HV: 48, INV_DEYE_50K_3P_HV: 80, INV_DEYE_80K_3P_HV: 128, INV_DEYE_125K_3P_HV: 200, INV_SOLIS_30K_3P_HV: 60, INV_SOLIS_50K_3P_HV: 96, INV_SOLIS_80K_3P_HV: 160, INV_SOLIS_125K_3P_HV: 250 }, lvMaxKw: 25, maxInverters: 5, batKwh: 16, batTol: 0, cabKwh: 112.5, m1Kwh: 4.74, m5Kwh: 15.68, m1MaxKwh: 109.02, m1MinBat: 6, m1RackSmall: 13, m1MaxBat: 23, m5MinBat: 7, m5RackSmall: 11, m5RackMedium: 16, m5MaxBat: 20, m1dKwh: 18.0864, m1dMinBat: 6, m1dMaxBat: 15, reefKwh: 7.5, reefMinBat: 2, reefMaxBat: 10, cabTol: 5, mode: "eq", comRanges: {}, presetItems: {},
@@ -76,7 +77,7 @@ export const mergeFormulas = (v: unknown): Formulas => {
     night: { 30: num(o.night?.[30], 30), 50: num(o.night?.[50], 50), 70: num(o.night?.[70], 70) },
     resRanges: Array.isArray(o.resRanges) && o.resRanges.length === D.resRanges.length ? o.resRanges.map((r, i) => (Array.isArray(r) && r.every((x) => typeof x === "number") ? r : D.resRanges[i]!)) : D.resRanges,
     dcMaxLines: num(o.dcMaxLines, D.dcMaxLines), dcStep: num(o.dcStep, D.dcStep), acSingleV: num(o.acSingleV, D.acSingleV),
-    acThreeDiv: num(o.acThreeDiv, D.acThreeDiv), acSafety: num(o.acSafety, D.acSafety), cableM: num(o.cableM, D.cableM), dcCablePerString: num(o.dcCablePerString, D.dcCablePerString), acCablePerInv: num(o.acCablePerInv, D.acCablePerInv), acTable1P: tbl(o.acTable1P, D.acTable1P), acTable3P: tbl(o.acTable3P, D.acTable3P), mc4PerString: num(o.mc4PerString, D.mc4PerString), 
+    acThreeDiv: num(o.acThreeDiv, D.acThreeDiv), acSafety: num(o.acSafety, D.acSafety), gridPanel: typeof o.gridPanel === "boolean" ? o.gridPanel : D.gridPanel, cableM: num(o.cableM, D.cableM), dcCablePerString: num(o.dcCablePerString, D.dcCablePerString), acCablePerInv: num(o.acCablePerInv, D.acCablePerInv), acTable1P: tbl(o.acTable1P, D.acTable1P), acTable3P: tbl(o.acTable3P, D.acTable3P), mc4PerString: num(o.mc4PerString, D.mc4PerString), 
     panelVoc: num(o.panelVoc, D.panelVoc), coldFactor: num(o.coldFactor, D.coldFactor), vmaxSingle: num(o.vmaxSingle, D.vmaxSingle), vmaxThree: num(o.vmaxThree, D.vmaxThree),
     vmaxHV: num(o.vmaxHV, D.vmaxHV), panelVmp: num(o.panelVmp, D.panelVmp), panelImp: num(o.panelImp, D.panelImp), panelIsc: num(o.panelIsc, D.panelIsc), vmpHotFactor: num(o.vmpHotFactor, D.vmpHotFactor), vmpColdFactor: num(o.vmpColdFactor, D.vmpColdFactor), pvLimits: { ...D.pvLimits, ...Object.fromEntries(Object.entries(o.pvLimits ?? {}).filter(([, v]) => v && v.vdc > 0 && v.min > 0 && v.max >= v.min && [v.amps, v.isc, v.inputs].every((a) => Array.isArray(a) && a.length === v.amps.length && a.every((n) => Number.isFinite(n) && n >= 0)))) }, hvMinBat: num(o.hvMinBat, D.hvMinBat), hvBatPerBcu: num(o.hvBatPerBcu, D.hvBatPerBcu), ebcOver: num(o.ebcOver, D.ebcOver),
     panelW: num(o.panelW, D.panelW), pvSafety: num(o.pvSafety, D.pvSafety), pvMax: { ...D.pvMax, ...Object.fromEntries(Object.entries(o.pvMax && typeof o.pvMax === "object" ? o.pvMax : {}).filter(([, x]) => typeof x === "number" && isFinite(x) && x > 0)) }, lvMaxKw: num(o.lvMaxKw, D.lvMaxKw), maxInverters: num(o.maxInverters, D.maxInverters), batKwh: num(o.batKwh, D.batKwh), batTol: 0,
@@ -246,6 +247,20 @@ export function pickAcPanel(ok: EqItem[], invLines: { key: string; qty: number }
   rated.sort((a, b) => Number(b.kwTag === maxUnitKw) - Number(a.kwTag === maxUnitKw) || Number(a.item.price ?? 0) - Number(b.item.price ?? 0));
   return { item: rated[0]?.item, missing: false, reqMainA, reqBranchA, want };
 }
+// AC Protection Grid (grid/generator → inverter GRID ports): main ≥ total × safety, one branch per inverter ≥ unit × safety.
+export function pickGridPanel(ok: EqItem[], invLines: { key: string; qty: number }[], f: Formulas = F) {
+  const invQty = invLines.reduce((s, l) => s + l.qty, 0);
+  const kws = invLines.map((l) => ({ kw: Number((l.key.match(/_(\d+(?:_\d+)?)K/i) ?? [])[1]?.replace("_", ".") ?? 0), qty: l.qty }));
+  const totalKw = kws.reduce((s, x) => s + x.kw * x.qty, 0);
+  const maxUnitKw = kws.reduce((m, x) => Math.max(m, x.kw), 0);
+  const reqMainA = totalKw > 0 ? acBreakerAmps(totalKw * 1000, true, f) : 0;
+  const reqBranchA = maxUnitKw > 0 ? acBreakerAmps(maxUnitKw * 1000, true, f) : 0;
+  if (!(totalKw > 0)) return { item: undefined as EqItem | undefined, missing: false, reqMainA, reqBranchA };
+  const valid = ok.filter((x) => x.category === "grid_panels").map((item) => ({ item, ...acPanelSpecsInfo(item) }))
+    .filter((c) => c.branches >= invQty && c.mainA >= reqMainA - 1e-9 && c.branchA >= reqBranchA - 1e-9)
+    .sort((a, b) => a.branches - b.branches || a.mainA - b.mainA || a.branchA - b.branchA || Number(a.item.price ?? 0) - Number(b.item.price ?? 0));
+  return { item: valid[0]?.item, missing: !valid.length, reqMainA, reqBranchA };
+}
 export function acPanelWarning(lines: { key: string; name?: string; qty: number }[], items: EqItem[], f: Formulas = F): string | null {
   const ok = items.filter((i) => i.active !== false && (i.kind ?? "item") === "item");
   const byKey = (k: string) => items.find((i) => i.key === k);
@@ -310,7 +325,9 @@ export function applyEquations<L extends EqLine>(lines: L[], items: EqItem[], ke
     for (const [re, w] of ACC) add(re, w);
   }
   const invLines = lines.map((l, i) => (cat[i]?.category === "inverters" ? { key: cat[i]?.key ?? l.key, qty: l.qty } : null)).filter((x): x is { key: string; qty: number } => !!x);
-  const eqOut = applyEquationsInner(lines, ok, keyOf, f, strings, invQty, invLines, three !== false, hv);
+  const eqOut0 = applyEquationsInner(lines.filter((_, i) => cat[i]?.category !== "grid_panels"), ok, keyOf, f, strings, invQty, invLines, three !== false, hv);
+  const grid = hv && invQty >= 2 && f.gridPanel ? pickGridPanel(ok, invLines, f).item : undefined;
+  const eqOut = grid && eqOut0[0] ? [...eqOut0, { ...eqOut0[0], key: grid.key, name: grid.name, unit: grid.unit, price: Number(grid.price ?? 0), qty: 1, specs: specsOfItem(grid), auto: false }] : eqOut0;
   // Residential systems never take the inverter→panel AC cable.
   return type === "res" ? eqOut.filter((l) => !/^AC_CABLE_/.test(l.key)) : withAcCables(eqOut, ok, keyOf, f.acCablePerInv, f);
 }

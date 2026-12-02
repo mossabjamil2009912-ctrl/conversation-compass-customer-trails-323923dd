@@ -37,6 +37,7 @@ export function buildSldDxf(name: string, spec: SystemSpec, batQty?: number, ite
   if (items.battery && d.batCount) { block(102, 60, 85, Math.max(55, 18 + q.batteryRows.length * 5), q.batteryTitle, q.batteryRows); ln("SLD-POWER-DC", 187, 87, 225, 87); ln("SLD-POWER-DC", 225, 87, 225, 170); }
   ln("SLD-POWER-AC", 275, 220, 286, 220);
   if (q.ac.length) block(286, 185, 70, 65, "AC Protection Board", q.acRows);
+  else if (q.gridRows.length) block(286, 185, 70, 65, "AC Protection Grid", q.gridRows);
   ln("SLD-POWER-AC", q.ac.length ? 356 : 286, 220, 375, 220);
   for (const [x1, y1, x2, y2] of gridSymbol(392, 0, 0.45)) ln("SLD-SYMBOLS", x1, 247 - y1, x2, 247 - y2);
   tx("SLD-ANNOTATIONS", 384, 205, 4, "Grid");

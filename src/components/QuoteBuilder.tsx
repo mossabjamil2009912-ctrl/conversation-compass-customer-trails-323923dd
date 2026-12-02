@@ -31,6 +31,7 @@ const TABLES: { k: string; t: string; i: typeof Zap }[] = [
   { k: "dc_boxes", t: "صناديق حماية DC", i: Box },
   { k: "ac_panel", t: "لوحات حماية AC", i: ShieldCheck },
   { k: "combiner_panels", t: "لوحات التجميع", i: ShieldCheck },
+  { k: "grid_panels", t: "لوحات AC Protection Grid", i: ShieldCheck },
   { k: "racks", t: "راكات وكبائن التخزين", i: Server },
   { k: "stands", t: "استندات المنظومات", i: Home },
   { k: "battery_controls", t: "كنترولات وحماية البطاريات", i: Cpu },
@@ -278,7 +279,7 @@ export const inverterChoices = (opts: Preset[]): InvChoice[] => {
 };
 
 // Quote lines follow the equations order: panels, inverters, storage, DC, AC, cable, MC4, then the rest.
-const LINE_ORDER = ["panels", "inverters", "batteries", "racks", "battery_controls", "dc_boxes", "ac_panel", "combiner_panels", "cables", "stands", "panel_mounts", "install_accessories"];
+const LINE_ORDER = ["panels", "inverters", "batteries", "racks", "battery_controls", "dc_boxes", "ac_panel", "combiner_panels", "grid_panels", "cables", "stands", "panel_mounts", "install_accessories"];
 const lineRank = (l: { key: string; name: string }, cat?: string) => {
   if (cat === "cables" && /MC4|كنش/i.test(`${l.key} ${l.name}`)) return 8.5;
   const i = cat ? LINE_ORDER.indexOf(cat) : -1;

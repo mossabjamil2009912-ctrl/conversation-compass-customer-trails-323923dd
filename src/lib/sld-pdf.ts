@@ -114,6 +114,7 @@ export async function buildSld(name: string, spec: SystemSpec, when = new Date()
   t(c, "Grid", 703, 150, 7, pal.ac);
   const end = q.ac.length ? 938 : 750;
   if (q.ac.length) box(c, 750, 88, 188, 132, "AC Protection Board", q.acRows, pal.ac);
+  else if (q.gridRows.length) box(c, 750, 88, 188, 132, "AC Protection Grid", q.gridRows, pal.ac);
   else t(c, `Iac~: ${compact(q.acI)} A`, 755, 145, 7, pal.muted);
   if (q.rcds.length && !q.ac.length) t(c, q.acRows.filter((s) => s.startsWith("RCD:")).join(" · "), 755, 175, 6, pal.muted);
   if (q.spdAc.length && !q.ac.length) t(c, q.acRows.filter((s) => s.startsWith("SPD:")).join(" · "), 755, 190, 6, pal.muted);

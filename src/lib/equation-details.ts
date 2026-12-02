@@ -129,6 +129,16 @@ export function explainEquations(lines: DetailLine[], items: EqItem[], opts: { n
     } else if (/^AC_CABLE_/.test(r.key)) {
       const mm = (r.key.match(/_(\d+x\d+)$/i) ?? [])[1] ?? "";
       rows.push({ title: "كابل AC", item: l.name, steps: [`الكمية = عدد الإنفرترات × أمتار لكل إنفرتر = ${invQty} × ${f.acCablePerInv}`, three !== false ? `تيار التصميم = واط الإنفرتر ÷ (√3 × 380) × 1.25` : `تيار التصميم = واط الإنفرتر ÷ 220 × 1.25`, `المقطع من جدول المقاطع حسب قدرة الإنفرتر = ${mm.replace("x", "×")} مم`], result: `${l.qty} م` });
+    } else if (r.category === "grid_panels") {
+      const divisor = f.acThreeDiv;
+      const kw = invLines.reduce((s, x) => s + Number((x.key.match(/_(\d+)K_/) ?? [])[1] ?? 0) * x.qty, 0);
+      const unitKw = invLines.reduce((m, x) => Math.max(m, Number((x.key.match(/_(\d+)K_/) ?? [])[1] ?? 0)), 0);
+      const mainA = kw ? acBreakerAmps(kw * 1000, true, f) : 0;
+      const branchA = unitKw ? acBreakerAmps(unitKw * 1000, true, f) : 0;
+      rows.push({ title: "لوحة AC Protection Grid", item: l.name, steps: [
+        `بين الكهرباء العمومية/المولد والإنفرترات · قاطع فرعي لكل إنفرتر = ${invQty}`,
+        ...(kw ? [`القاطع الرئيسي = ${kw * 1000} ÷ ${divisor} × ${f.acSafety} = ${n(mainA, 1)} A ← ${standardBreaker(mainA)} A`, `القاطع الفرعي = ${unitKw * 1000} ÷ ${divisor} × ${f.acSafety} = ${n(branchA, 1)} A ← ${standardBreaker(branchA)} A`] : []),
+      ], result: kw ? `1 × ${standardBreaker(mainA)} A + ${invQty} × ${standardBreaker(branchA)} A` : "1 لوحة" });
     } else if (r.category === "ac_panel" || r.category === "combiner_panels") {
       const kw = invLines.reduce((s, x) => s + Number((x.key.match(/_(\d+)K_/) ?? [])[1] ?? 0) * x.qty, 0);
       const amps = kw ? acBreakerAmps(kw * 1000, three !== false, f) : 0;
