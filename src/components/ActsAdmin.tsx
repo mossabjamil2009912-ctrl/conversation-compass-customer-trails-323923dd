@@ -1,3 +1,4 @@
+import { useBackLayer } from "@/lib/use-back-layer";
 import { FloatingAppWindow } from "@/components/FloatingAppWindow";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -52,6 +53,10 @@ function EngList({ pw, rows, refresh, empty, onOpenChat, onEdit }: { pw: string;
   const set = useServerFn(actsSetEngineer);
   const del = useServerFn(actsDeleteEngineer);
   const [open, setOpen] = useState<string | null>(null);
+  const [confirm, setConfirm] = useState<Eng | null>(null);
+  const [busy, setBusy] = useState(false);
+  useBackLayer(confirm !== null, () => setConfirm(null));
+  const doDel = async () => { if (!confirm) return; setBusy(true); try { await del({ data: { pw, id: confirm.id } }); setConfirm(null); refresh(); } finally { setBusy(false); } };
   const act = async (id: string, status: "approved" | "rejected" | "suspended" | "pending") => {
     const reason = status === "rejected" ? window.prompt("سبب الرفض") : null;
     if (status === "rejected" && reason === null) return;
@@ -78,10 +83,22 @@ function EngList({ pw, rows, refresh, empty, onOpenChat, onEdit }: { pw: string;
         <button className={`${sm} inline-flex items-center gap-1 border-border`} onClick={() => onEdit(e)}><Pencil className="h-3 w-3" />تعديل</button>
         {e.status === "pending" && e.phone && <button className={`${sm} inline-flex items-center gap-1 border-primary text-primary`} onClick={() => onOpenChat?.(e.phone!, e.name)}><MessageCircle className="h-3 w-3" />فتح محادثة واتساب</button>}
         {e.status === "approved" && <button className={`${sm} border-border`} onClick={() => act(e.id, "suspended")}>إيقاف</button>}
-        <button className={`${sm} inline-flex items-center gap-1 border-destructive text-destructive`} onClick={async () => { if (!window.confirm(`حذف ${e.name} نهائياً؟`)) return; await del({ data: { pw, id: e.id } }); refresh(); }}><Trash2 className="h-3 w-3" />حذف</button>
+        <button className={`${sm} inline-flex items-center gap-1 border-destructive text-destructive`} onClick={() => setConfirm(e)}><Trash2 className="h-3 w-3" />حذف</button>
       </div>
     </div>;
-  })}</div>;
+  })}
+    {confirm && <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm" onClick={() => !busy && setConfirm(null)}>
+      <div dir="rtl" className="w-full max-w-sm rounded-2xl bg-card p-5 text-center shadow-2xl" onClick={(ev) => ev.stopPropagation()}>
+        <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-destructive/10"><Trash2 className="h-7 w-7 text-destructive" /></div>
+        <p className="text-lg font-bold">حذف المهندس</p>
+        <p className="mt-1 text-sm text-muted-foreground">سيتم حذف <b className="text-foreground">{confirm.name}</b> نهائياً ولا يمكن التراجع.</p>
+        <div className="mt-5 flex gap-2">
+          <button disabled={busy} onClick={() => setConfirm(null)} className="flex-1 rounded-xl border border-border px-3 py-2.5 text-sm font-medium">إلغاء</button>
+          <button disabled={busy} onClick={doDel} className="flex-1 rounded-xl bg-destructive px-3 py-2.5 text-sm font-bold text-destructive-foreground disabled:opacity-60">{busy ? "جارٍ الحذف..." : "حذف"}</button>
+        </div>
+      </div>
+    </div>}
+  </div>;
 }
 
 function Surveys({ rows, onOpenChat }: { rows: Data["requests"]; onOpenChat?: ((phone: string, name: string) => void) | undefined }) {
