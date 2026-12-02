@@ -3,7 +3,9 @@ import { HtmlZoomView } from "@/components/HtmlZoomView";
 // User-mode study buttons shown after the quote: PVsyst, SLD diagram, economic feasibility.
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { X, Download, Printer, Sun, Moon, RotateCw } from "lucide-react";
+import { X, Sun, Moon, RotateCw, FolderOpen } from "lucide-react";
+import { FileActions } from "@/components/FileActions";
+import { mergePdfs, pdfBlob } from "@/lib/file-share";
 import { itemsFromLines, itemLabel } from "@/lib/report-items";
 import { getStudySite } from "@/lib/user-reports.functions";
 import { CITY_AR, DIR_LABEL, simulate, SANAA_SITE, type Direction, type SystemSpec } from "@/lib/pvsyst-calc";
@@ -29,12 +31,11 @@ export function specFromLines(lines: ReportLine[]): SystemSpec | null {
   };
 }
 
-type View = { title: string; url?: string; html?: string; file: string; isSld?: boolean; extra?: { label: string; file: string; data: string } | undefined };
+type View = { title: string; url?: string; html?: string; file: string; isSld?: boolean; pdf?: Blob | null; pdfErr?: string };
 const big = "rounded-xl border px-3 py-3 text-sm font-bold";
 const chip = (on: boolean) => `rounded-lg border px-2 py-2 text-xs font-bold ${on ? "border-primary bg-primary/10 text-primary" : "bg-card"}`;
-const save = (url: string, file: string) => { const a = document.createElement("a"); a.href = url; a.download = file; a.click(); };
 
-export function UserReports({ lines, total, dailyKwh, loads, city, customer }: { lines: ReportLine[]; total: number; dailyKwh: number | null; loads?: number[] | null | undefined; city: string; customer: string }) {
+export function UserReports({ lines, total, dailyKwh, loads, city, customer, quotePdf }: { lines: ReportLine[]; total: number; dailyKwh: number | null; loads?: number[] | null | undefined; city: string; customer: string; quotePdf?: (() => Promise<Uint8Array>) | undefined }) {
   const siteFn = useServerFn(getStudySite);
   const spec = specFromLines(lines);
   const items = itemsFromLines(lines);
@@ -50,23 +51,27 @@ export function UserReports({ lines, total, dailyKwh, loads, city, customer }: {
   const who = (customer || company || "Customer").trim();
   const batteryCapex = lines.filter((l) => l.category === "batteries").reduce((s, l) => s + (l.price ?? 0) * l.qty, 0);
 
-  const pdfView = (title: string, bin: Uint8Array, file: string, extra?: View["extra"], isSld = false) => setView((prev) => {
+  const pdfView = (title: string, bin: Uint8Array, file: string, isSld = false) => setView((prev) => {
     if (prev?.url) URL.revokeObjectURL(prev.url);
-    return { title, url: URL.createObjectURL(new Blob([bin as BlobPart], { type: "application/pdf" })), file, extra, isSld };
+    const pdf = pdfBlob(bin);
+    return { title, url: URL.createObjectURL(pdf), file, isSld, pdf };
   });
   const run = async (fn: () => Promise<void>) => { setBusy(true); setErr(null); try { await fn(); setDlg(null); } catch (e) { setErr((e as Error).message); } finally { setBusy(false); } };
 
   const pvsyst = () => run(async () => {
     const t = Number(digits(tilt)); if (!(t >= 0 && t <= 60)) throw new Error("الميلان بين 0 و 60 درجة");
     const p = Number(digits(pitch)); if (!(p > 2.38 && p <= 30)) throw new Error("التباعد بين الصفوف يجب أن يكون بين 2.5 و 30 متر");
-    const site = await siteFn({ data: { city: cty, tilt: t, dir } });
-    const { buildReport } = await import("@/lib/pvsyst-pdf");
-    pdfView("دراسة PVsyst", await buildReport(who, { ...spec!, dailyKwh, loads: loads ?? null, pitch: p }, site, new Date(), items), `${who}_PVsyst.pdf`);
+    pdfView("دراسة PVsyst", await pvBytes(t, dir, p), `${who}_PVsyst.pdf`);
   });
+  const pvBytes = async (t: number, d: Direction, p: number) => {
+    const site = await siteFn({ data: { city: cty, tilt: t, dir: d } });
+    const { buildReport } = await import("@/lib/pvsyst-pdf");
+    return buildReport(who, { ...spec!, dailyKwh, loads: loads ?? null, pitch: p }, site, new Date(), items);
+  };
   const sld = () => run(async () => {
     setSldTheme("dark"); setSldOrient("landscape");
-    const { buildSld } = await import("@/lib/sld-pdf"); const { buildSldDxf } = await import("@/lib/sld-dxf");
-    pdfView("مخطط SLD", await buildSld(who, spec!, new Date(), items, { theme: "dark", orientation: "landscape" }), `${who}_SLD.pdf`, { label: "ملف أوتوكاد DXF", file: `${who}_SLD.dxf`, data: buildSldDxf(who, spec!, items.battery?.qty, items) }, true);
+    const { buildSld } = await import("@/lib/sld-pdf");
+    pdfView("مخطط SLD", await buildSld(who, spec!, new Date(), items, { theme: "dark", orientation: "landscape" }), `${who}_SLD.pdf`, true);
   });
   const updateSld = (nextTheme: SldTheme, nextOrient: SldOrientation) => run(async () => {
     setSldTheme(nextTheme); setSldOrient(nextOrient);
@@ -75,7 +80,8 @@ export function UserReports({ lines, total, dailyKwh, loads, city, customer }: {
     setView((prev) => {
       if (!prev) return prev;
       if (prev.url) URL.revokeObjectURL(prev.url);
-      return { ...prev, url: URL.createObjectURL(new Blob([bin as BlobPart], { type: "application/pdf" })) };
+      const pdf = pdfBlob(bin);
+      return { ...prev, url: URL.createObjectURL(pdf), pdf };
     });
   });
   const feas = () => run(async () => {
@@ -83,6 +89,14 @@ export function UserReports({ lines, total, dailyKwh, loads, city, customer }: {
     const dp = Number(digits(diesel)); if (!(dp > 0)) throw new Error("أدخل سعر لتر الديزل");
     const ry = Number(digits(repYear)); const rp = Number(digits(repPct));
     if (batteryCapex > 0 && (!(ry >= 0 && ry <= 25) || !(rp >= 0 && rp <= 200))) throw new Error("تحقق من سنة ونسبة استبدال البطاريات");
+    const html = await feasHtml(company.trim(), dp, ry, rp);
+    const file = `دراسة جدوى - ${company.trim()}.pdf`;
+    setView({ title: "دراسة الجدوى الاقتصادية", html, file, pdf: null });
+    import("@/lib/html-pdf").then(({ htmlPagesToPdf }) => htmlPagesToPdf(html))
+      .then((bin) => setView((prev) => prev && prev.html === html ? { ...prev, pdf: pdfBlob(bin) } : prev))
+      .catch((e: Error) => setView((prev) => prev && prev.html === html ? { ...prev, pdfErr: "تعذر تجهيز الملف: " + e.message } : prev));
+  });
+  const feasHtml = async (name: string, dp: number, ry: number, rp: number) => {
     const [{ feasibility }, { simulateDay }, { feasibilityHtml }] = await Promise.all([
       import("@/lib/feasibility-calc"),
       import("@/lib/feasibility-day"),
@@ -105,10 +119,8 @@ export function UserReports({ lines, total, dailyKwh, loads, city, customer }: {
       ...(hasCat(["dc_boxes", "ac_panels", "grounding", "lightning"]) ? [{ component: "الحمايات", qtyPower: "لوحات DC و AC", spec: firstSpecs(["dc_boxes", "ac_panels", "grounding", "lightning"], "قواطع وفيوزات DC، مانعات صواعق SPD، تأريض كامل للمنظومة") }] : []),
       ...(hasCat(["mounts"]) ? [{ component: "الهياكل", qtyPower: "هياكل تثبيت", spec: firstSpecs(["mounts"], "حديد مجلفن أو ألمنيوم مقاوم للصدأ وبزاوية ميل مثالية") }] : []),
     ];
-    setView({
-      title: "دراسة الجدوى الاقتصادية",
-      html: feasibilityHtml(f, {
-        company: company.trim(),
+    return feasibilityHtml(f, {
+        company: name,
         city: CITY_AR[cty] ?? "صنعاء",
         reference: `ACT-FS-${new Date().getFullYear()}-${Date.now().toString().slice(-4)}`,
         kwp: sim.kwp,
@@ -125,11 +137,24 @@ export function UserReports({ lines, total, dailyKwh, loads, city, customer }: {
         gcrPct: sim.gcr,
         equipment,
         day,
-      }),
-      file: `دراسة جدوى - ${company.trim()}`,
-    });
-  });
-  const printHtml = () => { const w = window.open("", "_blank"); if (!w || !view?.html) return; w.document.write(view.html.replace("</body>", "<script>onload=()=>print()</script></body>")); w.document.close(); };
+      });
+  };
+  // «ملف المنظومة»: quote + PVsyst + feasibility + SLD (portrait, white) merged into one PDF, default study settings.
+  const [sysBusy, setSysBusy] = useState(false);
+  const systemFile = async () => {
+    setSysBusy(true); setErr(null);
+    try {
+      const { buildSld } = await import("@/lib/sld-pdf");
+      const { htmlPagesToPdf } = await import("@/lib/html-pdf");
+      const parts: Uint8Array[] = [];
+      if (quotePdf) parts.push(await quotePdf());
+      parts.push(await pvBytes(15, "s", 5));
+      parts.push(await htmlPagesToPdf(await feasHtml(who, 1.1, 12, 100)));
+      parts.push(await buildSld(who, spec!, new Date(), items, { theme: "light", orientation: "portrait" }));
+      const pdf = pdfBlob(await mergePdfs(parts));
+      setView((prev) => { if (prev?.url) URL.revokeObjectURL(prev.url); return { title: "ملف المنظومة", url: URL.createObjectURL(pdf), file: `ملف المنظومة - ${who}.pdf`, pdf }; });
+    } catch (e) { setErr("تعذر تجهيز ملف المنظومة: " + (e as Error).message); } finally { setSysBusy(false); }
+  };
   const close = () => { if (view?.url) URL.revokeObjectURL(view.url); setView(null); };
   useBackLayer(dlg !== null, () => { if (!busy) setDlg(null); });
   useBackLayer(view !== null, close);
@@ -139,6 +164,7 @@ export function UserReports({ lines, total, dailyKwh, loads, city, customer }: {
     <button type="button" onClick={() => setDlg("pv")} className={big}>دراسة PVsyst</button>
     <button type="button" disabled={busy} onClick={() => void sld()} className={big}>{busy && !dlg ? "جارٍ الإنشاء..." : "مخطط SLD"}</button>
     <button type="button" onClick={() => setDlg("fe")} className={big}>دراسة الجدوى الاقتصادية</button>
+    <button type="button" disabled={sysBusy} onClick={() => void systemFile()} className={`${big} flex items-center justify-center gap-1.5 border-primary bg-primary/10 text-primary disabled:opacity-60`}><FolderOpen className="h-4 w-4" />{sysBusy ? "جارٍ تجهيز ملف المنظومة..." : "ملف المنظومة"}</button>
     {err && !dlg && <p className="text-center text-xs font-semibold text-destructive">{err}</p>}
     {dlg && <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/60 p-4" onClick={() => !busy && setDlg(null)}>
       <div className="flex w-full max-w-sm flex-col gap-3 rounded-xl bg-card p-4 shadow-xl" onClick={(e) => e.stopPropagation()}>
@@ -185,11 +211,7 @@ export function UserReports({ lines, total, dailyKwh, loads, city, customer }: {
         <div className="flex min-h-0 w-full flex-1 flex-col bg-background">
           {view.url ? <PdfView url={view.url} autoRotate={!view.isSld} /> : <HtmlZoomView title={view.title} html={view.html ?? ""} />}
         </div>
-        <div className="flex flex-wrap gap-2 border-t p-2">
-          {view.url ? <button type="button" onClick={() => save(view.url!, view.file)} className="flex flex-1 items-center justify-center gap-1 rounded-md bg-primary py-2 text-sm font-bold text-primary-foreground"><Download className="h-4 w-4" />حفظ PDF</button>
-            : <button type="button" onClick={printHtml} className="flex flex-1 items-center justify-center gap-1 rounded-md bg-primary py-2 text-sm font-bold text-primary-foreground"><Printer className="h-4 w-4" />طباعة / حفظ PDF</button>}
-          {view.extra && <button type="button" onClick={() => { const u = URL.createObjectURL(new Blob([view.extra!.data], { type: "application/dxf" })); save(u, view.extra!.file); setTimeout(() => URL.revokeObjectURL(u), 5000); }} className="flex flex-1 items-center justify-center gap-1 rounded-md bg-ink py-2 text-sm font-bold text-ink-foreground"><Download className="h-4 w-4" />{view.extra.label}</button>}
-        </div>
+        <FileActions blob={view.pdf} name={view.file} error={view.pdfErr} />
       </div>
     </div>}
   </>;

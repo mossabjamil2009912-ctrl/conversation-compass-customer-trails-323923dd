@@ -4,6 +4,7 @@ import { acPanelWarning, applyEquations, type EqItem } from "@/lib/formulas";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Search, FilePlus2, Save, Minus, Plus, Trash2, Check, Zap, Battery, Sun, Box, ShieldCheck, Server, Home, Cpu, Cable, Wrench, Printer, History, Share2, X, Download } from "lucide-react";
+import { FileActions } from "@/components/FileActions";
 import { UserReports } from "@/components/UserReports";
 import { listCatalog, listCustomers, saveQuote, listQuotes, sendAttachment, ensureCustomerByPhone, uploadQuotePdf, getKwhPrice, setKwhPrice, getFormulas } from "@/lib/crm.functions";
 import { offlineQuery } from "@/lib/offline-cache";
@@ -569,6 +570,8 @@ export function QuoteBuilder({ pw, initialCustomerId, userMode = false }: { pw: 
   const [no, setNo] = useState<string | null>(null);
   const [generated, setGenerated] = useState(false);
   const [preview, setPreview] = useState<{ url: string; name: string; html: string } | null>(null);
+  const [previewPdf, setPreviewPdf] = useState<Blob | null>(null);
+  const [previewErr, setPreviewErr] = useState<string | null>(null);
   // User mode: finishing the steps shows the buttons screen first; the quote opens only from «عرض السعر».
   const generate = async (src: Line[] = chosen, open: boolean = !userMode) => {
     if (!src.length) return setMsg("اختر صنفا واحدا على الأقل");
@@ -581,6 +584,11 @@ export function QuoteBuilder({ pw, initialCustomerId, userMode = false }: { pw: 
       const { css, html } = await quoteDoc(num, cust, src, notes);
       const doc = `<!doctype html><html dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=760"><style>body{margin:0;background:#fff;padding:6mm 0}${css}</style></head><body>${html}<style>body{touch-action:pan-x pan-y}.zb{position:fixed;bottom:10px;left:10px;display:flex;gap:6px;z-index:9}.zb button{width:38px;height:38px;border-radius:50%;border:0;background:#1f1f21;color:#fff;font:bold 18px sans-serif;opacity:.85}@media print{.zb{display:none}}</style><div class="zb"><button data-z="in">+</button><button data-z="out">−</button><button data-z="fit">⤢</button></div><script>(function(){var q=document.querySelector(".qt"),s=1,b=1;function fit(){q.style.zoom="";var r=document.documentElement.clientWidth/q.offsetWidth;b=r<1?r:1}function ap(){s=Math.min(5,Math.max(1,s));q.style.zoom=String(b*s)}function f(){fit();ap()}f();addEventListener("resize",f);document.querySelector(".zb").addEventListener("click",function(e){var z=e.target.getAttribute("data-z");if(z==="in")s*=1.25;else if(z==="out")s/=1.25;else if(z==="fit")s=1;ap()});var d0=0,s0=1;function dist(t){return Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY)}addEventListener("touchstart",function(e){if(e.touches.length===2){d0=dist(e.touches);s0=s}},{passive:true});addEventListener("touchmove",function(e){if(e.touches.length===2&&d0){e.preventDefault();s=s0*dist(e.touches)/d0;ap()}},{passive:false});addEventListener("touchend",function(e){if(e.touches.length<2)d0=0})})()</script></body></html>`;
             setPreview({ url, name: `عرض سعر ${num} - ${cust.name || "عميل"}.pdf`, html: doc });
+      if (userMode) {
+        setPreviewPdf(null); setPreviewErr(null);
+        quotePdfBase64(num, cust, src, notes).then((b64) => setPreviewPdf(new Blob([Uint8Array.from(atob(b64), (ch) => ch.charCodeAt(0))], { type: "application/pdf" })))
+          .catch((e: Error) => setPreviewErr("تعذر تجهيز الملف: " + e.message));
+      }
       setGenerated(true); setMsg(null);
     } catch (e) { setMsg("تعذر إنشاء PDF: " + (e as Error).message); } finally { setBusy(false); }
   };
@@ -1122,7 +1130,7 @@ export function QuoteBuilder({ pw, initialCustomerId, userMode = false }: { pw: 
       {(!userMode || uQuote) && <aside className="flex min-h-0 min-w-0 flex-col gap-1.5 rounded-xl border bg-card p-2 shadow-sm">
         {userMode && shownOnce && !preview ? <div className="flex flex-col gap-3 py-8">
           <button type="button" onClick={() => generate(chosen, true)} disabled={busy} className="rounded-xl bg-primary px-3 py-3 text-sm font-bold text-primary-foreground disabled:opacity-50">{busy ? "جارٍ الإنشاء..." : "عرض السعر"}</button>
-          <UserReports lines={chosen.map((l) => ({ key: l.key, name: l.name, qty: l.qty, price: l.price, category: catOfKey(l.key), specs: l.specs }))} total={total} dailyKwh={reportDaily} loads={reportLoads} city={cust.city} customer={cust.name} />
+          <UserReports quotePdf={async () => Uint8Array.from(atob(await quotePdfBase64(no ?? "ACTES-Q-" + Date.now().toString().slice(-6), cust, orderLines(chosen, catOfLine), notes)), (ch) => ch.charCodeAt(0))} lines={chosen.map((l) => ({ key: l.key, name: l.name, qty: l.qty, price: l.price, category: catOfKey(l.key), specs: l.specs }))} total={total} dailyKwh={reportDaily} loads={reportLoads} city={cust.city} customer={cust.name} />
           <button type="button" onClick={startOver} className="rounded-xl border px-3 py-3 text-sm font-bold">الرجوع للبداية</button>
         </div> : <>
         {!userMode && <select value={custId ?? ""} onChange={(e) => pickCustomer(e.target.value)} className="rounded-md border bg-background px-2 py-1 text-xs">
@@ -1200,15 +1208,15 @@ export function QuoteBuilder({ pw, initialCustomerId, userMode = false }: { pw: 
             <div className="flex h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-xl bg-card shadow-2xl animate-in zoom-in-95" onClick={(e) => e.stopPropagation()}>
               <div className="flex items-center gap-2 border-b p-2">
                 <b className="flex-1 truncate text-sm">{preview.name}</b>
-                <button onClick={download} className="flex items-center gap-1 rounded-md bg-primary px-3 py-1.5 text-xs font-bold text-primary-foreground"><Download className="h-4 w-4" />حفظ PDF</button>
+                {!userMode && <button onClick={download} className="flex items-center gap-1 rounded-md bg-primary px-3 py-1.5 text-xs font-bold text-primary-foreground"><Download className="h-4 w-4" />حفظ PDF</button>}
                 <button onClick={closePreview} className="rounded-md p-1.5 hover:bg-muted"><X className="h-4 w-4" /></button>
               </div>
               <iframe title="معاينة عرض السعر" srcDoc={preview.html} className="min-h-0 w-full flex-1 bg-background" />
-              <div className="grid grid-cols-3 gap-2 border-t p-2">
+              {userMode ? <FileActions blob={previewPdf} name={preview.name} error={previewErr} /> : <div className="grid grid-cols-3 gap-2 border-t p-2">
                 <button onClick={download} className="flex items-center justify-center gap-1 rounded-md bg-primary py-2 text-sm font-bold text-primary-foreground"><Download className="h-4 w-4" />حفظ PDF</button>
                 <button onClick={printIt} className="flex items-center justify-center gap-1 rounded-md bg-muted py-2 text-sm font-bold"><Printer className="h-4 w-4" />طباعة</button>
                 <button onClick={() => { setPreview(null); setShare(true); }} className="flex items-center justify-center gap-1 rounded-md bg-ink py-2 text-sm font-bold text-ink-foreground"><Share2 className="h-4 w-4" />إرسال</button>
-              </div>
+              </div>}
             </div>
           </div>
         )}
