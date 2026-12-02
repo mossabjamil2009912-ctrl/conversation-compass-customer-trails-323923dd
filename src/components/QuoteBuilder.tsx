@@ -953,7 +953,7 @@ export function QuoteBuilder({ pw, initialCustomerId, userMode = false }: { pw: 
             {(!userMode || (invMode === "load" && !loadOpts)) && <form onSubmit={(e) => { e.preventDefault(); const kw = Number(loadKw); if (!(kw > 0)) return; const o = inverterOptionsForLoad(items as EqItem[], eq.need, kw, eq.three, F, hvPrefOf(eq.type)).filter((x) => eq.type === "com" || RES_INV_KEY.test(x.key)); if (!o.length) return setMsg("الحمل أكبر من 5 إنفرترات — يُحوّل للموظف المختص"); setBrandPick(null); setBrandSel(null); setLoadOpts(o); }} className="flex flex-wrap items-center gap-1">
               <span className="text-xs font-bold">{userMode ? "أدخل حمل الذروة (kW) لتحديد قدرة الإنفرتر المناسب:" : "1) أقصى حمل تشغيلي (kW):"}</span>
               <input value={loadKw} onChange={(e) => setLoadKw(e.target.value.replace(/[^\d.]/g, ""))} inputMode="decimal" placeholder="كيلووات (مثال 10)" className="w-32 rounded-lg border bg-card px-2 py-1.5 text-xs" />
-              <button type="submit" className="rounded-lg bg-primary px-2 py-1.5 text-xs font-bold text-primary-foreground">اختر الأنسب</button>
+              <button type="submit" className="rounded-lg bg-primary px-2 py-1.5 text-xs font-bold text-primary-foreground">متابعة</button>
             </form>}
             {(!userMode || invMode === "pick" || loadOpts) && <>
             <div className="text-xs font-bold">{loadOpts ? `الإنفرترات التي تغطي حمل ${loadKw} kW — اختر القدرة والعدد:` : userMode ? "اختر الإنفرتر:" : "2) أو اختر الإنفرتر:"}{loadOpts && !userMode && <button type="button" onClick={() => { setLoadOpts(null); setBrandPick(null); setBrandSel(null); }} className="ms-2 rounded bg-muted px-2 py-0.5 font-normal">كل الإنفرترات</button>}</div>
