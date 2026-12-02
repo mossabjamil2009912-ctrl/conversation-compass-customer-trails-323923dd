@@ -392,6 +392,25 @@ async function quotePdfBase64(no: string, cust: { name: string; phone: string; c
   return btoa(bin);
 }
 
+// User-mode choice buttons show the item's key specs straight from its catalog specs.
+const SPEC_PICK: [RegExp, string][] = [
+  [/^سعة البطارية\s*:/, "السعة"], [/عمق التفريغ/, "عمق التفريغ"], [/عدد الدورات/, "الدورات"],
+  [/^(القدرة|القدرة الاسمية|قدرة الإنفرتر)\s*:/, "القدرة"], [/^(الكفاءة|كفاءة)/, "الكفاءة"], [/^عدد MPPT/i, "MPPT"], [/^(فولتية البطاري|مدى جهد البطارية|جهد البطارية)/, "جهد البطارية"], [/ضمان/, "الضمان"],
+];
+function keySpecs(r: { specs?: unknown } | undefined): string[] {
+  const sp = Array.isArray(r?.specs) ? (r!.specs as unknown[]).map(String) : [];
+  const out: string[] = [];
+  for (const [re, label] of SPEC_PICK) {
+    const line = sp.find((x) => re.test(x)); if (!line) continue;
+    const v = line.includes(":") ? line.slice(line.indexOf(":") + 1).trim() : line;
+    if (v) out.push(`${label}: ${v.replace(/\s*\(.*?\)\s*/g, " ").trim()}`);
+    if (out.length >= 4) break;
+  }
+  return out;
+}
+const STORAGE_KEY_RE: Record<string, RegExp> = { h112s: /HITHIUM_16K_HV/, m1: /PYLON_M1_/, m5: /PYLON_M5/, m1d: /PYLON_M1D/, reef: /REEFMAGIC/, cab261: /261/, cab313: /313/, cab112: /112C/i };
+const Specs = ({ r }: { r: { specs?: unknown } | undefined }) => { const l = keySpecs(r); return l.length ? <div className="mt-1 text-xs font-normal leading-relaxed text-muted-foreground">{l.join(" · ")}</div> : null; };
+
 export function QuoteBuilder({ pw, initialCustomerId, userMode = false }: { pw: string; initialCustomerId?: string | null; userMode?: boolean }) {
   const listC = useServerFn(listCatalog), listCu = useServerFn(listCustomers), save = useServerFn(saveQuote), sendA = useServerFn(sendAttachment), listQ = useServerFn(listQuotes), ensureC = useServerFn(ensureCustomerByPhone), upPdf = useServerFn(uploadQuotePdf);
   const [sharePhone, setSharePhone] = useState("");
@@ -938,7 +957,7 @@ export function QuoteBuilder({ pw, initialCustomerId, userMode = false }: { pw: 
             </form>}
             {(!userMode || invMode === "pick" || loadOpts) && <>
             <div className="text-xs font-bold">{loadOpts ? `الإنفرترات التي تغطي حمل ${loadKw} kW — اختر القدرة والعدد:` : userMode ? "اختر الإنفرتر:" : "2) أو اختر الإنفرتر:"}{loadOpts && !userMode && <button type="button" onClick={() => { setLoadOpts(null); setBrandPick(null); setBrandSel(null); }} className="ms-2 rounded bg-muted px-2 py-0.5 font-normal">كل الإنفرترات</button>}</div>
-            <div className="flex flex-wrap gap-1">
+            <div className={userMode ? "flex flex-col gap-2" : "flex flex-wrap gap-1"}>
               {(() => {
                 // Brand first (with unit price per size), then size + count. Bot port: sz_brand_first.
                 const all = (loadOpts ?? inverterOptions(items as EqItem[], eq.need, eq.three, F, hvPrefOf(eq.type))).filter((o) => eq.type === "com" || RES_INV_KEY.test(o.key));
@@ -947,8 +966,9 @@ export function QuoteBuilder({ pw, initialCustomerId, userMode = false }: { pw: 
                 if (brands.length > 1 && !brandSel) return (<>
                   <div className="w-full text-xs font-bold">اختر ماركة الإنفرتر:</div>
                   {brands.map((b) => (
-                    <button key={b} type="button" onClick={() => setBrandSel(b)} className="rounded-lg border bg-card px-3 py-1.5 text-right text-xs hover:bg-muted">
+                    <button key={b} type="button" onClick={() => setBrandSel(b)} className={`rounded-lg border bg-card text-right hover:bg-muted ${userMode ? "w-full px-3 py-3 text-sm" : "px-3 py-1.5 text-xs"}`}>
                       <div className="font-bold">{BRAND_LABEL[b] ?? b}</div>
+                      {userMode && <Specs r={items.find((i) => i.key === all.find((o) => brandOf(o.key) === b)?.key)} />}
                     </button>))}
                 </>);
                 const shown = brandSel ? all.filter((o) => brandOf(o.key) === brandSel) : all;
@@ -1005,9 +1025,9 @@ export function QuoteBuilder({ pw, initialCustomerId, userMode = false }: { pw: 
         {lvBat && (!userMode || uBat) && (
           <div className="rounded-xl border border-primary/30 bg-card p-2">
             <div className={userMode ? "mb-2 text-center text-sm font-bold" : "mb-1 text-xs font-bold"}>اختر نوع البطارية:</div>
-            <div className="flex flex-wrap gap-1">
+            <div className={userMode ? "flex flex-col gap-2" : "flex flex-wrap gap-1"}>
               {lvBat.opts.map((o) => (
-                <button key={o} type="button" onClick={() => { pickLvBat(o); setBatDone(true); }} aria-pressed={lvBat.current === o} className={`rounded-lg border px-2 py-1 text-xs font-semibold ${lvBat.current === o ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:bg-muted"}`}>{lvBat.current === o ? "✓ " : ""}{LV_BAT_LABELS[o]}</button>
+                <button key={o} type="button" onClick={() => { pickLvBat(o); setBatDone(true); }} aria-pressed={lvBat.current === o} className={`rounded-lg border font-semibold ${userMode ? "w-full px-3 py-3 text-right text-sm" : "px-2 py-1 text-xs"} ${lvBat.current === o ? "border-primary bg-primary text-primary-foreground [&_.text-muted-foreground]:text-primary-foreground/85" : "bg-card hover:bg-muted"}`}><div>{lvBat.current === o ? "✓ " : ""}{LV_BAT_LABELS[o]}</div>{userMode && <Specs r={lvCatalogItem(o, items as EqItem[]) as { specs?: unknown } | undefined} />}</button>
               ))}
             </div>
           </div>
@@ -1016,14 +1036,14 @@ export function QuoteBuilder({ pw, initialCustomerId, userMode = false }: { pw: 
           <div className="rounded-xl border border-primary/30 bg-card p-2">
             <div className={userMode ? "mb-2 text-center text-sm font-bold" : "mb-1 text-xs font-bold"}>اختر نظام تخزين الطاقة:</div>
             {(() => { const cap = nightNeed ?? hvCapacity(hvBase, items as EqItem[]); const groups = STORAGE_GROUPS.map((g) => ({ ...g, opts: g.opts.filter((c) => storageAvailable(c, cap)) })).filter((g) => g.opts.length); const cur = groups.find((g) => g.g === stGroup) ?? groups[0]; return (<>
-            <div className="flex flex-wrap gap-1">
+            <div className={userMode ? "flex flex-col gap-2" : "flex flex-wrap gap-1"}>
               {groups.map((g) => (
-                <button key={g.g} type="button" onClick={() => { setStGroup(g.g); if (g.opts.length === 1 || g.g === "bat") { pickStorage(g.opts[0]!); setBatDone(true); } }} aria-pressed={cur?.g === g.g} className={`rounded-lg border px-2 py-1 text-xs font-semibold ${cur?.g === g.g ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:bg-muted"}`}>{cur?.g === g.g ? "✓ " : ""}{g.label}</button>
+                <button key={g.g} type="button" onClick={() => { setStGroup(g.g); if (g.opts.length === 1 || g.g === "bat") { pickStorage(g.opts[0]!); setBatDone(true); } }} aria-pressed={cur?.g === g.g} className={`rounded-lg border font-semibold ${userMode ? "w-full px-3 py-3 text-right text-sm" : "px-2 py-1 text-xs"} ${cur?.g === g.g ? "border-primary bg-primary text-primary-foreground [&_.text-muted-foreground]:text-primary-foreground/85" : "bg-card hover:bg-muted"}`}><div>{cur?.g === g.g ? "✓ " : ""}{g.label}</div>{userMode && g.opts.length === 1 && <Specs r={items.find((i) => STORAGE_KEY_RE[g.opts[0]!]?.test(i.key) && i.category === "batteries")} />}</button>
               ))}
             </div>
-            {cur && cur.opts.length > 1 && <div className="mt-1 flex flex-wrap gap-1 border-t pt-1">
+            {cur && cur.opts.length > 1 && <div className={`mt-1 border-t pt-1 ${userMode ? "flex flex-col gap-2" : "flex flex-wrap gap-1"}`}>
               {cur.opts.map((c) => (
-                <button key={c} type="button" onClick={() => { pickStorage(c); setBatDone(true); }} aria-pressed={storage === c} className={`rounded-lg border px-2 py-1 text-xs font-semibold ${storage === c ? "border-primary bg-primary/15" : "bg-card hover:bg-muted"}`}>{storage === c ? "✓ " : ""}{STORAGE_LABELS[c]}</button>
+                <button key={c} type="button" onClick={() => { pickStorage(c); setBatDone(true); }} aria-pressed={storage === c} className={`rounded-lg border font-semibold ${userMode ? "w-full px-3 py-3 text-right text-sm" : "px-2 py-1 text-xs"} ${storage === c ? "border-primary bg-primary/15" : "bg-card hover:bg-muted"}`}><div>{storage === c ? "✓ " : ""}{STORAGE_LABELS[c]}</div>{userMode && <Specs r={items.find((i) => STORAGE_KEY_RE[c]?.test(i.key))} />}</button>
               ))}
             </div>}
             </>); })()}
