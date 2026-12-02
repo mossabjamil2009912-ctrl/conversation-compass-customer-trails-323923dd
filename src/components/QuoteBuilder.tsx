@@ -966,9 +966,8 @@ export function QuoteBuilder({ pw, initialCustomerId, userMode = false }: { pw: 
                 if (brands.length > 1 && !brandSel) return (<>
                   <div className="w-full text-xs font-bold">اختر ماركة الإنفرتر:</div>
                   {brands.map((b) => (
-                    <button key={b} type="button" onClick={() => setBrandSel(b)} className={`rounded-lg border bg-card text-right hover:bg-muted ${userMode ? "w-full px-3 py-3 text-sm" : "px-3 py-1.5 text-xs"}`}>
-                      <div className="font-bold">{BRAND_LABEL[b] ?? b}</div>
-                      {userMode && <Specs r={items.find((i) => i.key === all.find((o) => brandOf(o.key) === b)?.key)} />}
+                    <button key={b} type="button" onClick={() => setBrandSel(b)} className={`rounded-lg border bg-card text-right hover:bg-muted ${userMode ? "w-full px-3 py-3 text-base font-bold" : "px-3 py-1.5 text-xs"}`}>
+                      {BRAND_LABEL[b] ?? b}
                     </button>))}
                 </>);
                 const shown = brandSel ? all.filter((o) => brandOf(o.key) === brandSel) : all;
