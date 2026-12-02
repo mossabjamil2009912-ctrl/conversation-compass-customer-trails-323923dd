@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Camera, Plus, X, Check, Pencil, MapPin, LocateFixed, ImagePlus, LogOut, GraduationCap, Map as MapIcon, Wrench, ChevronDown, Search, type LucideIcon } from "lucide-react";
+import { Camera, Plus, X, Check, Pencil, MapPin, LocateFixed, ImagePlus, LogOut, GraduationCap, Wrench, Clock, Briefcase, Users, ChevronDown, Search, type LucideIcon } from "lucide-react";
 import { adderCheck, adderOptions, adderListMine, adderSaveEngineer, joinOptions, joinLoad, joinSave } from "@/lib/acts-adder.functions";
 import { actsUpload } from "@/lib/acts.functions";
 import { SPECIALTIES, SERVICE_GROUPS, GOVERNORATES, ENG_STATUS } from "@/lib/acts-data";
@@ -9,6 +9,7 @@ import { useBackLayer } from "@/lib/use-back-layer";
 
 
 const inp = "w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-primary";
+const sm = "w-full rounded-lg border border-border bg-background px-3 py-1.5 text-sm outline-none focus:border-primary";
 const btn = "rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground disabled:opacity-50";
 const CODE_KEY = "actes-adder-code";
 const DRAFT_KEY = "actes-adder-draft";
@@ -63,6 +64,8 @@ function Adder({ code, phone, onLogout }: { code?: string; phone?: string; onLog
   const [done, setDone] = useState(false);
   const [busy, setBusy] = useState(0);
   const [locating, setLocating] = useState(false);
+  const [projOpen, setProjOpen] = useState(false);
+  const [mineOpen, setMineOpen] = useState(false);
   const [newOpts, setNewOpts] = useState({ location: [] as string[], service: [] as string[], specialty: [] as string[] });
 
   const draftKey = self ? `${DRAFT_KEY}-self-${phone}` : DRAFT_KEY;
@@ -112,43 +115,41 @@ function Adder({ code, phone, onLogout }: { code?: string; phone?: string; onLog
   };
 
   return (
-    <div dir="rtl" className="mx-auto min-h-screen max-w-2xl space-y-4 bg-background p-4 pb-28">
+    <div dir="rtl" className="mx-auto flex h-dvh max-w-2xl flex-col gap-3 overflow-hidden bg-background p-3">
       <header className="flex items-center justify-between">
-        <h1 className="text-lg font-bold">{self ? (f.id ? "تعديل طلب الانضمام" : "سجّل بياناتك") : f.id ? "تعديل مهندس" : "إضافة مهندس"} — ACTES</h1>
+        <h1 className="text-base font-bold">{self ? (f.id ? "تعديل طلب الانضمام" : "سجّل بياناتك") : f.id ? "تعديل مهندس" : "إضافة مهندس"} — ACTES</h1>
         <button type="button" onClick={onLogout} className="inline-flex items-center gap-1 text-xs text-muted-foreground"><LogOut className="h-3 w-3" />خروج</button>
       </header>
-      <div className="h-1.5 overflow-hidden rounded-full bg-muted"><div className="h-full bg-primary transition-all" style={{ width: `${(filled / 7) * 100}%` }} /></div>
+      <div className="h-1 overflow-hidden rounded-full bg-muted"><div className="h-full bg-primary transition-all" style={{ width: `${(filled / 7) * 100}%` }} /></div>
 
-      {done && <div className="flex items-center justify-between rounded-xl border border-primary bg-primary/5 p-3 text-sm"><span className="flex items-center gap-2 font-bold"><Check className="h-4 w-4 text-primary" />تم الحفظ، وسيظهر بعد المراجعة.</span><button className="text-xs font-bold text-primary" onClick={() => setDone(false)}>إضافة مهندس آخر</button></div>}
+      {done && <div className="flex items-center justify-between rounded-xl border border-primary bg-primary/5 p-2.5 text-sm"><span className="flex items-center gap-2 font-bold"><Check className="h-4 w-4 text-primary" />تم الحفظ، وسيظهر بعد المراجعة.</span><button className="text-xs font-bold text-primary" onClick={() => setDone(false)}>إضافة مهندس آخر</button></div>}
 
-      <Card t="الصورة والبيانات">
-        <div className="flex items-center gap-4">
-          <label className="relative flex h-24 w-24 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-full border-2 border-dashed border-border bg-muted">
-            {f.photo_url ? <img src={f.photo_url} alt="" className="h-full w-full object-cover" /> : <Camera className="h-7 w-7 text-muted-foreground" />}
+      <section className="space-y-3 rounded-2xl border border-border bg-card p-3">
+        <div className="flex items-center gap-3">
+          <label className="relative flex h-16 w-16 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-full border-2 border-dashed border-border bg-muted">
+            {f.photo_url ? <img src={f.photo_url} alt="" className="h-full w-full object-cover" /> : <Camera className="h-5 w-5 text-muted-foreground" />}
             <input type="file" accept="image/*" className="hidden" aria-label="صورة المهندس" onChange={async (e) => { const file = e.target.files?.[0]; e.target.value = ""; if (file) set("photo_url", await upload(file, true)); }} />
           </label>
-          <div className="min-w-0 flex-1 space-y-2">
-            <input className={inp} placeholder="الاسم" aria-label="الاسم" value={f.name} onChange={(e) => set("name", e.target.value)} />
-            <input className={inp} placeholder="رقم الهاتف / واتساب" aria-label="رقم الهاتف" dir="ltr" inputMode="tel" readOnly={self} value={f.phone} onChange={(e) => set("phone", e.target.value)} />
-            {phoneBad && <p className="text-xs text-destructive">رقم الهاتف غير صحيح</p>}
+          <div className="min-w-0 flex-1 space-y-1.5">
+            <input className={sm} placeholder="الاسم" aria-label="الاسم" value={f.name} onChange={(e) => set("name", e.target.value)} />
+            <input className={sm} placeholder="رقم الهاتف / واتساب" aria-label="رقم الهاتف" dir="ltr" inputMode="tel" readOnly={self} value={f.phone} onChange={(e) => set("phone", e.target.value)} />
+            <input className={sm} placeholder="البريد الإلكتروني" aria-label="البريد" dir="ltr" value={f.email} onChange={(e) => set("email", e.target.value)} />
           </div>
         </div>
-        <input className={inp} placeholder="البريد الإلكتروني" aria-label="البريد" dir="ltr" value={f.email} onChange={(e) => set("email", e.target.value)} />
-      </Card>
-
-      <Card t="الموقع والتخصص والخدمات">
+        {phoneBad && <p className="text-xs text-destructive">رقم الهاتف غير صحيح</p>}
         <div className="divide-y divide-border overflow-hidden rounded-xl border border-border">
           <Picker icon={GraduationCap} label="التخصص" value={f.specialty ? [f.specialty] : []} groups={[["", specialties]]} onChange={(v) => set("specialty", v[0] ?? "")} addLabel="تخصص آخر" onAdd={(v) => { remember("specialty", v); set("specialty", v); }} />
           <Picker icon={MapPin} label="المحافظة" value={f.governorate ? [f.governorate] : []} groups={[["", locations]]} onChange={(v) => set("governorate", v[0] ?? "")} addLabel="موقع آخر" onAdd={(v) => { if (!GOVERNORATES.includes(v)) remember("location", v); set("governorate", v); }}
             extra={<button type="button" onClick={locate} disabled={locating} className="inline-flex items-center gap-1 text-xs font-semibold text-primary"><LocateFixed className="h-3.5 w-3.5" />{locating ? "جارٍ تحديد الموقع..." : "موقعي الحالي"}</button>} />
-          <Picker icon={MapIcon} label="مناطق أخرى يعمل بها" multi value={f.extra_locations} groups={[["", locations.filter((x) => x !== f.governorate)]]} onChange={(v) => set("extra_locations", v)} addLabel="موقع آخر" onAdd={(v) => { if (!GOVERNORATES.includes(v)) remember("location", v); if (!f.extra_locations.includes(v)) toggle("extra_locations", v); }} />
           <Picker icon={Wrench} label="الخدمات" multi value={f.services} groups={[...SERVICE_GROUPS, ...(customServices.length ? [["خدمات أخرى", customServices] as [string, string[]]] : [])]} onChange={(v) => set("services", v)} addLabel="خدمة أخرى" onAdd={(v) => { remember("service", v); if (!f.services.includes(v)) toggle("services", v); }} />
+          <label className="flex w-full items-center gap-3 bg-card px-3 py-2"><Clock className="h-4 w-4 shrink-0 text-primary" /><span className="flex-1 text-sm font-semibold">سنوات الخبرة</span><input className="w-16 rounded-lg border border-border bg-background px-2 py-1 text-center text-sm outline-none focus:border-primary" inputMode="numeric" aria-label="سنوات الخبرة" value={f.years_exp} onChange={(e) => set("years_exp", e.target.value.replace(/\D/g, "").slice(0, 2))} /></label>
+          <RowBtn icon={Briefcase} label="المشاريع السابقة" value={f.projects.length ? `${f.projects.length} ${f.projects.length > 2 ? "مشاريع" : "مشروع"}` : "إضافة"} onClick={() => setProjOpen(true)} />
+          {!self && <RowBtn icon={Users} label="المهندسون الذين أضفتهم" value={mine.data ? String(mine.data.length) : ""} onClick={() => setMineOpen(true)} />}
         </div>
-        {f.services.length > 0 && <div className="flex flex-wrap gap-1.5">{f.services.map((x) => <button type="button" key={x} onClick={() => toggle("services", x)} className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">{x}<X className="h-3 w-3" /></button>)}</div>}
-        <label className="flex items-center gap-2 text-sm"><span className="shrink-0">سنوات الخبرة</span><input className={`${inp} w-24`} inputMode="numeric" aria-label="سنوات الخبرة" value={f.years_exp} onChange={(e) => set("years_exp", e.target.value.replace(/\D/g, "").slice(0, 2))} /></label>
-      </Card>
+      </section>
+      <div className="flex-1" />
 
-      <Card t="المشاريع السابقة">
+      <Sheet open={projOpen} title="المشاريع السابقة" icon={Briefcase} onClose={() => setProjOpen(false)}>
         {f.projects.map((p, i) => (
           <div key={i} className="space-y-2 rounded-xl border border-border p-3">
             <div className="flex items-center gap-2"><input className={inp} placeholder="عنوان المشروع" aria-label={`عنوان المشروع ${i + 1}`} value={p.title} onChange={(e) => set("projects", f.projects.map((x, j) => j === i ? { ...x, title: e.target.value } : x))} />
@@ -162,29 +163,27 @@ function Adder({ code, phone, onLogout }: { code?: string; phone?: string; onLog
           </div>
         ))}
         {f.projects.length < 10 && <button type="button" className="inline-flex items-center gap-1 text-sm font-semibold text-primary" onClick={() => set("projects", [...f.projects, { title: "", desc: "", images: [] }])}><Plus className="h-4 w-4" />إضافة مشروع</button>}
-      </Card>
-
-      <Card t="نبذة">
-        <textarea className={inp} rows={3} placeholder="نبذة قصيرة عن المهندس" aria-label="نبذة" value={f.bio} onChange={(e) => set("bio", e.target.value)} />
-      </Card>
+        <button type="button" className={`${btn} w-full`} onClick={() => setProjOpen(false)}>تم</button>
+      </Sheet>
 
       {m.error && !/الرمز غير صحيح/.test((m.error as Error).message) && <p className="text-sm text-destructive">{(m.error as Error).message}</p>}
-      <div className="fixed inset-x-0 bottom-0 border-t border-border bg-background/95 p-3"><div className="mx-auto flex max-w-2xl gap-2">
-        <button className={`${btn} flex-1`} disabled={m.isPending || busy > 0 || phoneBad || filled === 0 && !f.bio && !f.email} onClick={() => m.mutate()}>{busy > 0 ? "جارٍ رفع الصور..." : m.isPending ? "جارٍ الحفظ..." : self ? (f.id ? "حفظ التعديل وإرسال" : "حفظ وإرسال الطلب") : f.id ? "حفظ التعديل" : "حفظ المهندس"}</button>
+      <div className="flex gap-2">
+        <button className={`${btn} flex-1`} disabled={m.isPending || busy > 0 || phoneBad || filled === 0 && !f.email} onClick={() => m.mutate()}>{busy > 0 ? "جارٍ رفع الصور..." : m.isPending ? "جارٍ الحفظ..." : self ? (f.id ? "حفظ التعديل وإرسال" : "حفظ وإرسال الطلب") : f.id ? "حفظ التعديل" : "حفظ المهندس"}</button>
         {f.id && !self && <button className="rounded-xl border border-border px-4 text-sm" onClick={() => setF(blank())}>إلغاء</button>}
-      </div></div>
+      </div>
 
-      {!self && <Card t="المهندسون الذين أضفتهم">
+
+      {!self && <Sheet open={mineOpen} title="المهندسون الذين أضفتهم" icon={Users} onClose={() => setMineOpen(false)}>
         {mine.isLoading && <p className="text-sm text-muted-foreground">جارٍ التحميل...</p>}
         {mine.data?.length === 0 && <p className="text-sm text-muted-foreground">لم تُضف أي مهندس بعد.</p>}
         {mine.data?.map((e) => (
           <div key={e.id} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 border-b border-border py-2 last:border-0">
             {e.photo_url ? <img src={e.photo_url} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" /> : <div className="h-10 w-10 shrink-0 rounded-full bg-muted" />}
             <div className="min-w-0"><p className="truncate text-sm font-bold">{e.name || "مهندس بدون اسم"}</p><p className="truncate text-xs text-muted-foreground">{[e.specialty, e.governorate, ENG_STATUS[e.status] ?? e.status].filter(Boolean).join(" · ")}</p></div>
-            <button type="button" className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-primary" onClick={() => { setDone(false); setF(toForm(e)); window.scrollTo({ top: 0 }); }}><Pencil className="h-3 w-3" />تعديل</button>
+            <button type="button" className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-primary" onClick={() => { setDone(false); setF(toForm(e)); setMineOpen(false); }}><Pencil className="h-3 w-3" />تعديل</button>
           </div>
         ))}
-      </Card>}
+      </Sheet>}
     </div>
   );
 }
@@ -227,10 +226,6 @@ function JoinDone({ onEdit, onLogout }: { onEdit: () => void; onLogout: () => vo
       </div>
     </div>
   );
-}
-
-function Card({ t, children }: { t: string; children: ReactNode }) {
-  return <section className="space-y-3 rounded-2xl border border-border bg-card p-4"><h2 className="font-bold">{t}</h2>{children}</section>;
 }
 
 function Picker({ icon: Icon, label, value, groups, onChange, multi, addLabel, onAdd, extra }: { icon: LucideIcon; label: string; value: string[]; groups: [string, string[]][]; onChange: (v: string[]) => void; multi?: boolean; addLabel: string; onAdd: (v: string) => void; extra?: ReactNode }) {
@@ -279,5 +274,27 @@ function Picker({ icon: Icon, label, value, groups, onChange, multi, addLabel, o
         </div>
       )}
     </>
+  );
+}
+
+function RowBtn({ icon: Icon, label, value, onClick }: { icon: LucideIcon; label: string; value: string; onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick} className="flex w-full items-center gap-3 bg-card px-3 py-3 text-right">
+      <Icon className="h-4 w-4 shrink-0 text-primary" /><span className="shrink-0 text-sm font-semibold">{label}</span>
+      <span className="min-w-0 flex-1 truncate text-left text-sm text-muted-foreground">{value}</span><ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
+    </button>
+  );
+}
+
+function Sheet({ open, title, icon: Icon, onClose, children }: { open: boolean; title: string; icon: LucideIcon; onClose: () => void; children: ReactNode }) {
+  useBackLayer(open, onClose);
+  if (!open) return null;
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-foreground/40 sm:items-center" onClick={onClose}>
+      <div dir="rtl" role="dialog" aria-label={title} className="flex max-h-[85vh] w-full max-w-lg flex-col rounded-t-3xl bg-background shadow-2xl sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between px-4 pb-2 pt-4"><h3 className="flex items-center gap-2 font-bold"><Icon className="h-4 w-4 text-primary" />{title}</h3><button type="button" aria-label="إغلاق" onClick={onClose}><X className="h-5 w-5 text-muted-foreground" /></button></div>
+        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 pb-4">{children}</div>
+      </div>
+    </div>
   );
 }
