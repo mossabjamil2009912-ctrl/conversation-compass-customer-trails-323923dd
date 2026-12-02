@@ -10,7 +10,7 @@ import { useBackLayer } from "@/lib/use-back-layer";
 
 const inp = "w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-primary";
 const btn = "rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground disabled:opacity-50";
-const chip = (on: boolean) => `rounded-full border px-3 py-1.5 text-xs font-semibold ${on ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card"}`;
+const chip = (on: boolean) => `flex min-h-10 w-full items-center justify-center rounded-xl border text-center leading-snug px-3 py-1.5 text-xs font-semibold ${on ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card"}`;
 const CODE_KEY = "actes-adder-code";
 const DRAFT_KEY = "actes-adder-draft";
 
@@ -151,7 +151,7 @@ function Adder({ code, phone, onLogout }: { code?: string; phone?: string; onLog
       </Card>
 
       <Card t="التخصص والخبرة">
-        <div className="flex flex-wrap gap-2">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           {specialties.map((x) => <button type="button" key={x} className={chip(f.specialty === x)} onClick={() => set("specialty", f.specialty === x ? "" : x)}>{x}</button>)}
           {f.specialty && !specialties.includes(f.specialty) && <button type="button" className={chip(true)} onClick={() => set("specialty", "")}>{f.specialty}</button>}
           <AddOther label="+ تخصص آخر" onAdd={(v) => { remember("specialty", v); set("specialty", v); }} />
@@ -162,10 +162,10 @@ function Adder({ code, phone, onLogout }: { code?: string; phone?: string; onLog
       <Card t="الخدمات">
         {SERVICE_GROUPS.map(([g, l]) => (
           <div key={g} className="space-y-1.5"><p className="text-xs font-bold text-muted-foreground">{g}</p>
-            <div className="flex flex-wrap gap-2">{l.map((x) => <button type="button" key={x} className={chip(f.services.includes(x))} onClick={() => toggle("services", x)}>{x}</button>)}</div></div>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{l.map((x) => <button type="button" key={x} className={chip(f.services.includes(x))} onClick={() => toggle("services", x)}>{x}</button>)}</div></div>
         ))}
         <div className="space-y-1.5"><p className="text-xs font-bold text-muted-foreground">خدمات أخرى</p>
-          <div className="flex flex-wrap gap-2">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {customServices.map((x) => <button type="button" key={x} className={chip(f.services.includes(x))} onClick={() => toggle("services", x)}>{x}</button>)}
             <AddOther label="+ خدمة أخرى" onAdd={(v) => { remember("service", v); if (!f.services.includes(v)) toggle("services", v); }} />
           </div></div>
