@@ -381,51 +381,15 @@ async function quoteDoc(no: string, cust: { name: string; phone: string; city: s
 
 async function quotePdfBase64(no: string, cust: { name: string; phone: string; city: string }, lines: Line[], notes: string) {
   const { css, html } = await quoteDoc(no, cust, lines, notes);
-  const W = 760; // ~ 201mm at 96dpi: page content width
-  // Measure height with the real browser layout.
-  const frame = document.createElement("iframe");
-  frame.style.cssText = `position:fixed;left:-10000px;top:0;width:${W}px;height:1200px;border:0`;
-  document.body.appendChild(frame);
-  let H = 1100;
-  try {
-    const doc = frame.contentDocument!;
-    doc.open();
-    doc.write(`<!doctype html><html dir="rtl"><head><meta charset="utf-8"><style>body{margin:0;background:#fff}${css}</style></head><body>${html}</body></html>`);
-    doc.close();
-    await doc.fonts.ready;
-    await Promise.all([...doc.images].map((im) => (im.complete ? null : new Promise((r) => { im.onload = im.onerror = r; }))));
-    await new Promise((r) => setTimeout(r, 150));
-    H = Math.ceil((doc.querySelector(".qt") as HTMLElement).getBoundingClientRect().height) + 4;
-  } finally { frame.remove(); }
-
-  // Render via SVG foreignObject: the browser's own text engine (correct Arabic shaping & bidi).
-  const xhtml = new XMLSerializer().serializeToString(
-    new DOMParser().parseFromString(`<div xmlns="http://www.w3.org/1999/xhtml" dir="rtl" style="width:${W}px;background:#fff"><style>${css}</style>${html}</div>`, "text/html").body.firstElementChild!,
+  // Real vector PDF (selectable, sharp text) laid out by the browser — see dom-pdf.ts.
+  const { vectorFlowPdf } = await import("@/lib/dom-pdf");
+  const bytes = await vectorFlowPdf(
+    `<!doctype html><html dir="rtl"><head><meta charset="utf-8"><style>body{margin:0;background:#fff}${css}</style></head><body>${html}</body></html>`,
+    { width: 760, root: ".qt", breakAt: ".qt tr", mx: 5, my: 6 },
   );
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><foreignObject width="100%" height="100%">${xhtml}</foreignObject></svg>`;
-  const img = new Image();
-  img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
-  await img.decode();
-  await new Promise((r) => setTimeout(r, 100));
-  const scale = 2.5;
-  const canvas = document.createElement("canvas");
-  canvas.width = W * scale; canvas.height = H * scale;
-  const cx = canvas.getContext("2d")!;
-  cx.fillStyle = "#fff"; cx.fillRect(0, 0, canvas.width, canvas.height);
-  cx.drawImage(img, 0, 0, canvas.width, canvas.height);
-
-  const { jsPDF } = await import("jspdf");
-  const pdf = new jsPDF({ unit: "mm", format: "a4" });
-  const mx = 5, my = 6, pw = 210 - mx * 2, ph = 297 - my * 2;
-  const pxPerMm = canvas.width / pw, pagePx = Math.floor(ph * pxPerMm);
-  for (let y = 0, i = 0; y < canvas.height; y += pagePx, i++) {
-    const h = Math.min(pagePx, canvas.height - y);
-    const c = document.createElement("canvas"); c.width = canvas.width; c.height = h;
-    const ctx = c.getContext("2d")!; ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, h); ctx.drawImage(canvas, 0, -y);
-    if (i) pdf.addPage();
-    pdf.addImage(c.toDataURL("image/jpeg", 0.95), "JPEG", mx, my, pw, h / pxPerMm);
-  }
-  return pdf.output("datauristring").split(",")[1]!;
+  let bin = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
 }
 
 export function QuoteBuilder({ pw, initialCustomerId, userMode = false }: { pw: string; initialCustomerId?: string | null; userMode?: boolean }) {
